@@ -14,13 +14,26 @@ const TABS: Record<string, { label: string; icon: IconName }> = {
   tally: { label: 'Tally', icon: 'chart' },
 };
 
-/** Navigation as one white capsule floating over the page; the open section lights up orange. */
+/**
+ * Navigation as one white capsule on its own strip of page at the bottom; the
+ * open section lights up orange. The screen above ends where the strip begins,
+ * so nothing is ever drawn behind the bar.
+ */
 export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
 
   return (
-    <View style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, 14) }]}>
-      {/* content scrolling underneath fades out instead of being cut off */}
+    <View
+      style={[
+        styles.wrap,
+        {
+          // the bar stands clear of the home indicator below and of notches at the sides
+          paddingBottom: Math.max(insets.bottom, 14),
+          paddingLeft: 22 + insets.left,
+          paddingRight: 22 + insets.right,
+        },
+      ]}>
+      {/* the page stops at the bar; a thin shadow softens the line where it does */}
       <LinearGradient colors={gradients.fadeToBg} style={styles.fade} />
       <View style={styles.bar} accessibilityRole="tablist">
         {state.routes.map((route, index) => {
@@ -59,8 +72,8 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { backgroundColor: colors.bg, paddingHorizontal: 22, paddingTop: 4 },
-  fade: { position: 'absolute', left: 0, right: 0, top: -28, height: 28, pointerEvents: 'none' },
+  wrap: { backgroundColor: colors.bg, paddingTop: 6 },
+  fade: { position: 'absolute', left: 0, right: 0, top: -10, height: 10, pointerEvents: 'none' },
   bar: {
     flexDirection: 'row',
     alignSelf: 'center',

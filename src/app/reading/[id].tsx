@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Glow, Screen } from '@/components/Backdrop';
@@ -12,7 +12,8 @@ import { EntryCard } from '@/components/EntryCard';
 import { Columns } from '@/components/Grid';
 import { Mascot } from '@/components/Mascot';
 import { MissingReading } from '@/components/MissingReading';
-import { Page } from '@/components/Page';
+import { Page, type ViewRef } from '@/components/Page';
+import { Pager } from '@/components/Pager';
 import { Pill } from '@/components/Pill';
 import { ProgressTrack } from '@/components/ProgressTrack';
 import { ScreenHeader } from '@/components/ScreenHeader';
@@ -21,9 +22,11 @@ import { SpeechBubble } from '@/components/SpeechBubble';
 import { StatTiles } from '@/components/StatTiles';
 import { Txt } from '@/components/Txt';
 import { dayKey, dayOfMonth, MONTHS, monthOf, stampDate } from '@/domain/dates';
+import { ENTRIES_PER_PAGE, pageCount, pageOf } from '@/domain/paging';
 import { paceFor, progressOf, sessionsFor, totalPagesRead, type Pace } from '@/domain/stats';
 import type { Reading } from '@/domain/types';
 import { useLayout } from '@/lib/useLayout';
+import { usePager } from '@/lib/usePager';
 import { useLibrary, useReading } from '@/store/library';
 import { colors, fonts } from '@/theme';
 
@@ -49,6 +52,10 @@ export default function ReadingScreen() {
   const [removing, setRemoving] = useState<string | null>(null);
 
   const sessions = useMemo(() => sessionsFor(allSessions, id), [allSessions, id]);
+  const pager = usePager(pageCount(sessions.length, ENTRIES_PER_PAGE), sessions.length);
+  const shown = pageOf(sessions, pager.page, ENTRIES_PER_PAGE);
+  const firstShown = (pager.page - 1) * ENTRIES_PER_PAGE + 1;
+  const listTop = useRef<ViewRef>(null);
 
   if (!reading) return <MissingReading />;
 
@@ -133,25 +140,33 @@ export default function ReadingScreen() {
         ]}
       />
 
-      <SectionLabel trailing={sessions.length > 0 ? `${sessions.length}` : undefined} style={styles.section}>
-        Its pages in the diary
-      </SectionLabel>
-      {sessions.length === 0 ? (
-        <Txt variant="body" color={colors.textDim}>
-          Nothing written yet. When you stop reading, come and write the page number down.
-        </Txt>
-      ) : (
-        <View style={styles.entries}>
-          {sessions.map((session) => (
-            <EntryCard
-              key={session.id}
-              session={session}
-              date={shortDate(session.day)}
-              onRemove={() => setRemoving(session.id)}
-            />
-          ))}
-        </View>
-      )}
+      <View ref={listTop} collapsable={false} style={styles.section}>
+        <SectionLabel trailing={sessions.length > 0 ? `${sessions.length}` : undefined} style={styles.sectionLabel}>
+          Its pages in the diary
+        </SectionLabel>
+        {sessions.length === 0 ? (
+          <Txt variant="body" color={colors.textDim}>
+            Nothing written yet. When you stop reading, come and write the page number down.
+          </Txt>
+        ) : (
+          <View style={styles.entries}>
+            {shown.map((session) => (
+              <EntryCard
+                key={session.id}
+                session={session}
+                date={shortDate(session.day)}
+                onRemove={() => setRemoving(session.id)}
+              />
+            ))}
+          </View>
+        )}
+      </View>
+      <Pager
+        pager={pager}
+        anchor={listTop}
+        label="this reading's entries"
+        caption={`Entries ${firstShown}–${firstShown + shown.length - 1} of ${sessions.length}`}
+      />
     </>
   );
 
@@ -179,7 +194,7 @@ export default function ReadingScreen() {
           />
         }
       />
-      <Page bottomSpace={48} toScreenEdge>
+      <Page bottomSpace={48}>
         {wide ? (
           // where the bookmark is on the left, everything written about it on the right
           <Columns asideFirst asideWidth={400} main={<View style={styles.mainColumn}>{history}</View>} aside={bookmark} />
@@ -226,6 +241,7 @@ const styles = StyleSheet.create({
   tiles: { marginTop: 18 },
   // the tiles start level with the bookmark card beside them
   mainColumn: { marginTop: -18 },
-  section: { marginTop: 28, marginBottom: 12 },
+  section: { marginTop: 28 },
+  sectionLabel: { marginBottom: 12 },
   entries: { gap: 10 },
 });

@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Glow, Screen } from '@/components/Backdrop';
@@ -8,16 +8,19 @@ import { EntryCard } from '@/components/EntryCard';
 import { Columns } from '@/components/Grid';
 import { Mascot } from '@/components/Mascot';
 import { MonthDots } from '@/components/MonthDots';
-import { Page } from '@/components/Page';
+import { Page, type ViewRef } from '@/components/Page';
+import { Pager } from '@/components/Pager';
 import { Pill } from '@/components/Pill';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { SectionLabel } from '@/components/SectionLabel';
 import { SpeechBubble } from '@/components/SpeechBubble';
 import { StatTiles } from '@/components/StatTiles';
 import { Txt } from '@/components/Txt';
-import { relativeDay, stampDate } from '@/domain/dates';
+import { daySpan, relativeDay, stampDate } from '@/domain/dates';
+import { DIARY_PAGE_BUDGET, pagesOfGroups } from '@/domain/paging';
 import { groupByDay, readingDays, totalPagesRead } from '@/domain/stats';
 import { useLayout } from '@/lib/useLayout';
+import { usePager } from '@/lib/usePager';
 import { useLibrary } from '@/store/library';
 import { useToday } from '@/store/useToday';
 import { colors, covers } from '@/theme';
@@ -36,48 +39,72 @@ export default function DiaryScreen() {
   const byId = useMemo(() => new Map(readings.map((r) => [r.id, r])), [readings]);
   const empty = sessions.length === 0;
 
-  const timeline = days.map((group) => (
-    <View key={group.day} style={styles.day}>
-      <View style={styles.dayHead}>
-        <Txt variant="heading">{relativeDay(group.day, today)}</Txt>
-        {/* older days are already named by their date, so it is not repeated */}
-        <Txt variant="small" color={colors.textFaint} style={styles.dayDate}>
-          {/\d/.test(relativeDay(group.day, today)) ? '' : stampDate(group.day)}
-        </Txt>
-        {group.pages > 0 && <Pill label={`${group.pages} pp`} tone="dark" />}
+  // a page of the diary is a run of whole days, newest first
+  const pages = useMemo(
+    () => pagesOfGroups(days, (day) => day.sessions.length, DIARY_PAGE_BUDGET),
+    [days]
+  );
+  const pager = usePager(Math.max(1, pages.length), sessions.length);
+  const shown = pages[pager.page - 1] ?? [];
+  const listTop = useRef<ViewRef>(null);
+
+  const timeline = (
+    <>
+      <View ref={listTop} collapsable={false} style={styles.days}>
+        {shown.map((group) => (
+          <View key={group.day}>
+            <View style={styles.dayHead}>
+              <Txt variant="heading">{relativeDay(group.day, today)}</Txt>
+              {/* older days are already named by their date, so it is not repeated */}
+              <Txt variant="small" color={colors.textFaint} style={styles.dayDate}>
+                {/\d/.test(relativeDay(group.day, today)) ? '' : stampDate(group.day)}
+              </Txt>
+              {group.pages > 0 && <Pill label={`${group.pages} pp`} tone="dark" />}
+            </View>
+            <View style={styles.entries}>
+              {group.sessions.map((session) => {
+                const reading = byId.get(session.readingId);
+                return (
+                  <EntryCard
+                    key={session.id}
+                    session={session}
+                    title={reading?.title ?? 'A reading no longer on the shelf'}
+                    swatch={reading ? covers[reading.cover].base : colors.textFaint}
+                    onPress={reading ? () => router.push(`/reading/${reading.id}`) : undefined}
+                  />
+                );
+              })}
+            </View>
+          </View>
+        ))}
       </View>
-      <View style={styles.entries}>
-        {group.sessions.map((session) => {
-          const reading = byId.get(session.readingId);
-          return (
-            <EntryCard
-              key={session.id}
-              session={session}
-              title={reading?.title ?? 'A reading no longer on the shelf'}
-              swatch={reading ? covers[reading.cover].base : colors.textFaint}
-              onPress={reading ? () => router.push(`/reading/${reading.id}`) : undefined}
-            />
-          );
-        })}
-      </View>
-    </View>
-  ));
+      <Pager
+        pager={pager}
+        anchor={listTop}
+        label="the diary"
+        caption={shown.length > 0 ? daySpan(shown[shown.length - 1].day, shown[0].day) : undefined}
+      />
+    </>
+  );
 
   return (
-    <Screen>
+    <Screen aboveTabBar>
       <Glow size={520} strength={0.28} style={styles.glow} />
-      <ScreenHeader
-        large
-        left={
-          <Txt variant="label" color={colors.textDim}>
-            The diary
-          </Txt>
-        }
-        title={empty ? 'Blank pages,' : plural(sessions.length, 'entry', 'entries')}
-        subtitle={empty ? 'for now.' : `over ${plural(days.length, 'day', 'days')}.`}
-        accessory={!empty && <Mascot pose="write" height={roomy ? 112 : 92} />}
-      />
-      <Page bottomSpace={40}>
+      <Page
+        bottomSpace={40}
+        header={
+          <ScreenHeader
+            large
+            left={
+              <Txt variant="label" color={colors.textDim}>
+                The diary
+              </Txt>
+            }
+            title={empty ? 'Blank pages,' : plural(sessions.length, 'entry', 'entries')}
+            subtitle={empty ? 'for now.' : `over ${plural(days.length, 'day', 'days')}.`}
+            accessory={!empty && <Mascot pose="write" height={roomy ? 112 : 92} />}
+          />
+        }>
         {empty ? (
           <View style={styles.empty}>
             <Glow size={360} strength={0.45} style={styles.emptyGlow} />
@@ -120,7 +147,7 @@ export default function DiaryScreen() {
 
 const styles = StyleSheet.create({
   glow: { top: -320, left: -260 },
-  day: { marginBottom: 24 },
+  days: { gap: 24 },
   dayHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
   dayDate: { flex: 1 },
   entries: { gap: 10 },

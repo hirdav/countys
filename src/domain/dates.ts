@@ -64,6 +64,21 @@ export function dayAndMonth(key: DayKey): string {
   return `${d} ${MONTHS[m]}`;
 }
 
+/**
+ * The stretch of days from `first` to `last`, as short as it can be said:
+ * `3 – 9 Mar 2027`, `28 Feb – 4 Mar 2027`, `29 Dec 2026 – 2 Jan 2027`, or one day.
+ */
+export function daySpan(first: DayKey, last: DayKey): string {
+  const [y1, m1, d1] = parts(first);
+  const [y2, m2, d2] = parts(last);
+  const month = (m: number) => MONTHS[m].slice(0, 3);
+  const end = `${d2} ${month(m2)} ${y2}`;
+  if (first === last) return end;
+  if (y1 !== y2) return `${d1} ${month(m1)} ${y1} – ${end}`;
+  if (m1 !== m2) return `${d1} ${month(m1)} – ${end}`;
+  return `${d1} – ${end}`;
+}
+
 export function weekdayName(key: DayKey): string {
   return WEEKDAYS[weekdayOf(key)];
 }

@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
@@ -9,7 +9,8 @@ import { IconButton, PillButton } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Columns, Grid } from '@/components/Grid';
 import { Mascot } from '@/components/Mascot';
-import { Page } from '@/components/Page';
+import { Page, type ViewRef } from '@/components/Page';
+import { Pager } from '@/components/Pager';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { SectionLabel } from '@/components/SectionLabel';
 import { SpeechBubble } from '@/components/SpeechBubble';
@@ -17,14 +18,22 @@ import { StatTiles } from '@/components/StatTiles';
 import { Txt } from '@/components/Txt';
 import { WeekBars } from '@/components/WeekBars';
 import { dayAndMonth, weekdayName } from '@/domain/dates';
+import { pageCount, pageOf, READINGS_PER_PAGE } from '@/domain/paging';
 import { lastDays, summarise, type Summary } from '@/domain/stats';
 import { useLayout } from '@/lib/useLayout';
+import { usePager } from '@/lib/usePager';
 import { useLibrary } from '@/store/library';
 import { useToday } from '@/store/useToday';
 import { colors } from '@/theme';
 
 const pages = (n: number) => `${n} ${n === 1 ? 'page' : 'pages'}`;
 const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
+
+/** `7–12 of 14`: which readings of a shelf one page of it holds. */
+const rangeOf = (page: number, shown: number, total: number) => {
+  const first = (page - 1) * READINGS_PER_PAGE + 1;
+  return `${first}–${first + shown - 1} of ${total}`;
+};
 
 /** The two-tone headline: what today looks like, then what to make of it. */
 function headline(summary: Summary, anythingToRead: boolean): [string, string] {
@@ -60,6 +69,14 @@ export default function ShelfScreen() {
     [readings]
   );
 
+  // each shelf turns its own pages, so each keeps its own place in the address
+  const deskPager = usePager(pageCount(onDesk.length, READINGS_PER_PAGE), onDesk.length, 'desk');
+  const shelfPager = usePager(pageCount(finished.length, READINGS_PER_PAGE), finished.length, 'shelf');
+  const deskShown = pageOf(onDesk, deskPager.page, READINGS_PER_PAGE);
+  const shelfShown = pageOf(finished, shelfPager.page, READINGS_PER_PAGE);
+  const deskTop = useRef<ViewRef>(null);
+  const shelfTop = useRef<ViewRef>(null);
+
   const addReading = () => router.push('/new');
   const [title, subtitle] = headline(summary, readings.length > 0);
   // cards go two to a row once each would still be as wide as a phone's
@@ -91,27 +108,36 @@ export default function ShelfScreen() {
   const shelves = (
     <>
       {onDesk.length > 0 && (
-        <>
-          <SectionLabel trailing={`${onDesk.length}`} style={styles.section}>
+        <View ref={deskTop} collapsable={false} style={styles.section}>
+          <SectionLabel trailing={`${onDesk.length}`} style={styles.sectionLabel}>
             On the desk
           </SectionLabel>
           <Grid columns={perRow}>
-            {onDesk.map((reading, i) => (
-              <Animated.View
-                key={reading.id}
-                entering={FadeInDown.delay(i * 70).duration(320)}
-                // the one to pick up first is a white card, set down slightly askew
-                style={[styles.cell, i === 0 && styles.featured]}>
-                <BookCard
-                  reading={reading}
-                  featured={i === 0}
-                  onPress={() => router.push(`/reading/${reading.id}`)}
-                  onLog={() => router.push(`/log/${reading.id}`)}
-                />
-              </Animated.View>
-            ))}
+            {deskShown.map((reading, i) => {
+              // the one to pick up first is a white card, set down slightly askew
+              const featured = i === 0 && deskPager.page === 1;
+              return (
+                <Animated.View
+                  key={reading.id}
+                  entering={FadeInDown.delay(i * 70).duration(320)}
+                  style={[styles.cell, featured && styles.featured]}>
+                  <BookCard
+                    reading={reading}
+                    featured={featured}
+                    onPress={() => router.push(`/reading/${reading.id}`)}
+                    onLog={() => router.push(`/log/${reading.id}`)}
+                  />
+                </Animated.View>
+              );
+            })}
           </Grid>
-        </>
+          <Pager
+            pager={deskPager}
+            anchor={deskTop}
+            label="the desk"
+            caption={rangeOf(deskPager.page, deskShown.length, onDesk.length)}
+          />
+        </View>
       )}
 
       {onDesk.length === 0 && (
@@ -121,12 +147,12 @@ export default function ShelfScreen() {
       )}
 
       {finished.length > 0 && (
-        <>
-          <SectionLabel trailing={`${finished.length}`} style={styles.section}>
+        <View ref={shelfTop} collapsable={false} style={styles.section}>
+          <SectionLabel trailing={`${finished.length}`} style={styles.sectionLabel}>
             Back on the shelf
           </SectionLabel>
           <Grid columns={perRow}>
-            {finished.map((reading) => (
+            {shelfShown.map((reading) => (
               <BookCard
                 key={reading.id}
                 reading={reading}
@@ -134,44 +160,53 @@ export default function ShelfScreen() {
               />
             ))}
           </Grid>
-        </>
+          <Pager
+            pager={shelfPager}
+            anchor={shelfTop}
+            label="the shelf"
+            caption={rangeOf(shelfPager.page, shelfShown.length, finished.length)}
+          />
+        </View>
       )}
     </>
   );
 
   return (
-    <Screen>
+    <Screen aboveTabBar>
       <Glow size={520} strength={0.3} style={styles.glow} />
-      <ScreenHeader
-        large
-        title={title}
-        subtitle={subtitle}
-        left={
-          <View>
-            <Txt variant="label" color={colors.textDim}>
-              Reading diary
-            </Txt>
-            <Txt variant="bodyStrong">
-              {weekdayName(today)}, {dayAndMonth(today)}
-            </Txt>
-          </View>
-        }
-        right={
-          // beside a side navigation the button to add a reading is already there
-          nav === 'bar' &&
-          readings.length > 0 && (
-            <IconButton
-              icon="plus"
-              tone="white"
-              size={46}
-              onPress={addReading}
-              accessibilityLabel="Add a new reading"
-              testID="add-reading"
-            />
-          )
-        }
-      />
-      <Page bottomSpace={40}>
+      <Page
+        bottomSpace={40}
+        header={
+          <ScreenHeader
+            large
+            title={title}
+            subtitle={subtitle}
+            left={
+              <View>
+                <Txt variant="label" color={colors.textDim}>
+                  Reading diary
+                </Txt>
+                <Txt variant="bodyStrong">
+                  {weekdayName(today)}, {dayAndMonth(today)}
+                </Txt>
+              </View>
+            }
+            right={
+              // beside a side navigation the button to add a reading is already there
+              nav === 'bar' &&
+              readings.length > 0 && (
+                <IconButton
+                  icon="plus"
+                  tone="white"
+                  size={46}
+                  onPress={addReading}
+                  accessibilityLabel="Add a new reading"
+                  testID="add-reading"
+                />
+              )
+            }
+          />
+        }>
         {readings.length === 0 ? (
           <View style={styles.empty}>
             <Glow size={380} strength={0.5} style={styles.emptyGlow} />
@@ -199,7 +234,7 @@ export default function ShelfScreen() {
             aside={
               <>
                 {todayCards}
-                <SectionLabel trailing={`${summary.pagesThisWeek} pp`} style={styles.section}>
+                <SectionLabel trailing={`${summary.pagesThisWeek} pp`} style={styles.asideLabel}>
                   The last seven days
                 </SectionLabel>
                 <Card style={styles.weekCard}>
@@ -226,7 +261,9 @@ const styles = StyleSheet.create({
   heroBubble: { maxWidth: '52%' },
   heroMascot: { position: 'absolute', right: 10, bottom: 0 },
   stats: { marginTop: 10 },
-  section: { marginTop: 28, marginBottom: 12 },
+  section: { marginTop: 28 },
+  sectionLabel: { marginBottom: 12 },
+  asideLabel: { marginTop: 28, marginBottom: 12 },
   // the first heading of a column starts level with the card beside it
   mainColumn: { marginTop: -24 },
   cell: { flexGrow: 1 },

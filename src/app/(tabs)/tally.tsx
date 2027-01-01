@@ -58,19 +58,22 @@ export default function TallyScreen() {
   );
 
   return (
-    <Screen>
+    <Screen aboveTabBar>
       <Glow size={520} strength={0.26} style={styles.glow} />
-      <ScreenHeader
-        large
-        left={
-          <Txt variant="label" color={colors.textDim}>
-            The tally
-          </Txt>
-        }
-        title={summary.totalPages === 0 ? 'Not a page yet,' : 'Every page,'}
-        subtitle={summary.totalPages === 0 ? 'but soon.' : 'counted up.'}
-      />
-      <Page bottomSpace={40}>
+      <Page
+        bottomSpace={40}
+        header={
+          <ScreenHeader
+            large
+            left={
+              <Txt variant="label" color={colors.textDim}>
+                The tally
+              </Txt>
+            }
+            title={summary.totalPages === 0 ? 'Not a page yet,' : 'Every page,'}
+            subtitle={summary.totalPages === 0 ? 'but soon.' : 'counted up.'}
+          />
+        }>
         {wide ? (
           // the big count, with the smaller ones stacked to its height beside it
           <Columns

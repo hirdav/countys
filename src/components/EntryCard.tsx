@@ -39,7 +39,7 @@ export function EntryCard({ session, date, title, swatch, onPress, onRemove }: E
   const { pages, tag, tone } = describe(session);
 
   return (
-    <View>
+    <View testID={`entry-${session.id}`}>
       <Pressable
         onPress={onPress}
         disabled={!onPress}
@@ -80,6 +80,7 @@ export function EntryCard({ session, date, title, swatch, onPress, onRemove }: E
           onPress={onRemove}
           accessibilityLabel="Remove this entry"
           style={styles.remove}
+          testID={`remove-${session.id}`}
         />
       )}
     </View>

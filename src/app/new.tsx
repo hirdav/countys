@@ -37,7 +37,7 @@ export default function NewReadingScreen() {
             <IconButton icon="close" onPress={close} accessibilityLabel="Close without adding" testID="close-new" />
           }
         />
-        <Page size={size} bottomSpace={48} toScreenEdge>
+        <Page size={size} bottomSpace={48}>
           <ReadingForm
             mode="new"
             submitLabel="Put it on the desk"

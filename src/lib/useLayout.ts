@@ -1,4 +1,5 @@
 import { useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 /** Width of the side navigation when it shows labels, and when it is icons only. */
 export const SIDEBAR_WIDTH = 264;
@@ -24,6 +25,11 @@ export interface Layout {
   roomy: boolean;
   /** Room for a main column with an aside next to it. */
   wide: boolean;
+  /**
+   * Too little height to keep anything pinned: a phone on its side, a squashed
+   * window. Headlines scroll away with the page and the navigation tightens up.
+   */
+  short: boolean;
   /** Width of a full-size page inside its gutters. */
   pageWidth: number;
   /** Width of the main column on a full-size page (the page, less the aside when there is one). */
@@ -32,13 +38,19 @@ export interface Layout {
 
 /**
  * The one place that decides how a screen is arranged for the space it has.
- * Everything is measured from the window, so the same rules serve a phone, a
- * tablet and a browser window being dragged wider and narrower.
+ * Everything is measured from the part of the window that is safe to draw in
+ * (clear of notches, rounded corners and system bars), so the same rules serve
+ * a phone, a tablet and a browser window being dragged wider and narrower.
  */
 export function useLayout(): Layout {
-  const { width } = useWindowDimensions();
+  const window = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const width = window.width - insets.left - insets.right;
+  const height = window.height - insets.top - insets.bottom;
 
-  const nav = width >= 1180 ? 'sidebar' : width >= 760 ? 'rail' : 'bar';
+  const short = height < 500;
+  // a bar along the bottom costs height, so a short window takes the rail as soon as it fits
+  const nav = width >= 1180 ? 'sidebar' : width >= 760 || (short && width >= 560) ? 'rail' : 'bar';
   const content = width - (nav === 'sidebar' ? SIDEBAR_WIDTH : nav === 'rail' ? RAIL_WIDTH : 0);
   const roomy = content >= 640;
   const wide = content >= 900;
@@ -50,6 +62,7 @@ export function useLayout(): Layout {
     gutter,
     roomy,
     wide,
+    short,
     pageWidth,
     mainWidth: wide ? pageWidth - ASIDE_WIDTH - COLUMN_GAP : pageWidth,
   };

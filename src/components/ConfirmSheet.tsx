@@ -1,4 +1,5 @@
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, fill } from '@/theme';
 
@@ -22,6 +23,15 @@ export function ConfirmSheet({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const insets = useSafeAreaInsets();
+  // the dimmed backdrop covers the whole screen; the slip itself stays inside the safe area
+  const safe = {
+    paddingTop: insets.top + 24,
+    paddingRight: insets.right + 24,
+    paddingBottom: insets.bottom + 24,
+    paddingLeft: insets.left + 24,
+  };
+
   return (
     <Modal
       visible={visible}
@@ -30,7 +40,7 @@ export function ConfirmSheet({
       onRequestClose={onCancel}
       statusBarTranslucent
       navigationBarTranslucent>
-      <View style={styles.center}>
+      <View style={[styles.center, safe]}>
         <Pressable style={styles.backdrop} onPress={onCancel} accessibilityLabel="Cancel" />
         <Card tone="raised" round={30} style={styles.slip}>
           <Txt variant="title">{title}</Txt>
@@ -54,7 +64,7 @@ export function ConfirmSheet({
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   backdrop: { ...fill, backgroundColor: 'rgba(0,0,0,0.72)' },
   slip: { width: '100%', maxWidth: 380, padding: 22, gap: 10 },
   actions: { flexDirection: 'row', gap: 10, marginTop: 10 },

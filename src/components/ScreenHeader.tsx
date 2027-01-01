@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PAGE_MAX, useLayout, type PageSize } from '@/lib/useLayout';
 import { colors } from '@/theme';
@@ -26,7 +25,7 @@ export interface ScreenHeaderProps {
   size?: PageSize;
 }
 
-/** The top of every screen. It also keeps content clear of the status bar. */
+/** The top of every screen. */
 export function ScreenHeader({
   eyebrow,
   title,
@@ -37,13 +36,11 @@ export function ScreenHeader({
   large = false,
   size = 'full',
 }: ScreenHeaderProps) {
-  const insets = useSafeAreaInsets();
-  const { gutter, roomy } = useLayout();
+  const { gutter, roomy, short } = useLayout();
 
-  const wrap = [
-    styles.wrap,
-    { paddingTop: insets.top + (roomy ? 22 : 10), paddingHorizontal: gutter },
-  ];
+  // the generous version needs height as well as width
+  const airy = roomy && !short;
+  const wrap = [styles.wrap, { paddingTop: airy ? 22 : 10, paddingHorizontal: gutter }];
   const measure = [styles.measure, { maxWidth: PAGE_MAX[size] }];
 
   if (large) {
@@ -54,13 +51,13 @@ export function ScreenHeader({
             <View style={styles.leftGrow}>{left}</View>
             {right}
           </View>
-          <View style={[styles.headlineRow, roomy && styles.headlineRowRoomy]}>
+          <View style={[styles.headlineRow, airy && styles.headlineRowRoomy, short && styles.headlineRowShort]}>
             <View style={styles.headline}>
-              <Txt variant="display" accessibilityRole="header" style={roomy && styles.displayRoomy}>
+              <Txt variant="display" accessibilityRole="header" style={airy && styles.displayRoomy}>
                 {title}
               </Txt>
               {subtitle != null && (
-                <Txt variant="display" color={colors.textFaint} style={roomy && styles.displayRoomy}>
+                <Txt variant="display" color={colors.textFaint} style={airy && styles.displayRoomy}>
                   {subtitle}
                 </Txt>
               )}
@@ -108,6 +105,7 @@ const styles = StyleSheet.create({
   leftGrow: { flex: 1 },
   headlineRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginTop: 18 },
   headlineRowRoomy: { marginTop: 10, marginBottom: 8 },
+  headlineRowShort: { marginTop: 6 },
   headline: { flex: 1 },
   displayRoomy: { fontSize: 46, lineHeight: 50, letterSpacing: -1.7 },
   titles: { flex: 1, alignItems: 'center' },

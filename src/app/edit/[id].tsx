@@ -43,7 +43,7 @@ export default function EditReadingScreen() {
           title={reading.title}
           left={<IconButton icon="close" onPress={close} accessibilityLabel="Close without saving" />}
         />
-        <Page size={size} bottomSpace={48} toScreenEdge>
+        <Page size={size} bottomSpace={48}>
           <ReadingForm
             mode="edit"
             submitLabel="Save changes"

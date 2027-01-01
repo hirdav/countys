@@ -1,7 +1,10 @@
 import { useId } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
+import { useKeyboardShown } from '@/lib/useKeyboardShown';
+import { useLayout } from '@/lib/useLayout';
 import { colors } from '@/theme';
 
 /**
@@ -39,10 +42,36 @@ export function Glow({
   );
 }
 
-/** The black page every screen sits on. */
-export function Screen({ style, children, ...rest }: ViewProps) {
+/**
+ * The black page every screen sits on, and the one place that keeps a screen
+ * inside the safe area. Everything a screen draws stays clear of the status
+ * bar, notches, rounded corners and the system navigation bar; only the page
+ * colour and the glows behind it reach the edges of the glass.
+ *
+ * Set `aboveTabBar` on the screens of a tab: the tab bar stands on the bottom
+ * edge and clears it for them.
+ */
+export function Screen({
+  style,
+  children,
+  aboveTabBar = false,
+  ...rest
+}: ViewProps & { aboveTabBar?: boolean }) {
+  const insets = useSafeAreaInsets();
+  const { nav } = useLayout();
+  const keyboardShown = useKeyboardShown();
+  // the tab bar, when it is showing, and the keyboard, when it is up, each cover the bottom edge themselves
+  const bottomCovered = (aboveTabBar && nav === 'bar') || keyboardShown;
+  const safe = {
+    paddingTop: insets.top,
+    paddingRight: insets.right,
+    paddingBottom: bottomCovered ? 0 : insets.bottom,
+    // the side navigation, when it is showing, stands on the left edge and clears it
+    paddingLeft: nav === 'bar' ? insets.left : 0,
+  };
+
   return (
-    <View {...rest} style={[styles.screen, style]}>
+    <View {...rest} style={[styles.screen, safe, style]}>
       {children}
     </View>
   );

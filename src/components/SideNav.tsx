@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { usePathname, useRouter } from 'expo-router';
 import { useMemo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { nextMilestone, summarise } from '@/domain/stats';
@@ -43,7 +43,7 @@ function BrandMark() {
  * beside it changes, and shrinks to a rail of icons when space is tighter.
  */
 export function SideNav() {
-  const { nav } = useLayout();
+  const { nav, short } = useLayout();
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const router = useRouter();
@@ -79,87 +79,101 @@ export function SideNav() {
     line = `First stop: ${climb.target} pages.`;
   }
 
+  const pad = rail ? 10 : 20;
+
   return (
-    <View
-      role="navigation"
-      style={[
-        styles.side,
-        rail ? styles.rail : styles.sidebar,
-        { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 20 },
-      ]}>
-      <View style={[styles.brand, rail && styles.brandRail]}>
-        <BrandMark />
-        {!rail && <Txt variant="title">{APP_NAME}</Txt>}
-      </View>
+    // it stands on the left edge of the window, so it is the one to clear a notch there
+    <View role="navigation" style={[styles.side, { width: (rail ? RAIL_WIDTH : SIDEBAR_WIDTH) + insets.left }]}>
+      {/* if the window is too short to hold it all, it scrolls rather than lose its last buttons */}
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[
+          styles.content,
+          rail && styles.rail,
+          {
+            paddingTop: insets.top + (short ? 12 : 24),
+            paddingBottom: insets.bottom + (short ? 12 : 20),
+            paddingLeft: insets.left + pad,
+            paddingRight: pad,
+          },
+        ]}>
+        <View style={[styles.brand, rail && styles.brandRail, short && styles.brandShort]}>
+          <BrandMark />
+          {!rail && <Txt variant="title">{APP_NAME}</Txt>}
+        </View>
 
-      <View style={styles.items} accessibilityRole="tablist">
-        {TABS.map((tab) => {
-          const focused = tab.path === current;
-          const ink = focused ? colors.white : colors.textDim;
-          return (
-            <Pressable
-              key={tab.path}
-              onPress={() => open(tab.path)}
-              accessibilityRole="tab"
-              aria-selected={focused}
-              accessibilityLabel={tab.label}
-              style={(state) => [
-                styles.item,
-                rail && styles.itemRail,
-                !focused && isHovered(state) && styles.itemHover,
-                state.pressed && styles.pressed,
-              ]}>
-              {focused && <LinearGradient colors={gradients.orange} style={fill} />}
-              <Icon name={tab.icon} size={rail ? 22 : 20} color={ink} />
-              <Txt variant={rail ? 'label' : 'bodyStrong'} color={ink}>
-                {tab.label}
-              </Txt>
-            </Pressable>
-          );
-        })}
-      </View>
+        <View style={styles.items} accessibilityRole="tablist">
+          {TABS.map((tab) => {
+            const focused = tab.path === current;
+            const ink = focused ? colors.white : colors.textDim;
+            return (
+              <Pressable
+                key={tab.path}
+                onPress={() => open(tab.path)}
+                accessibilityRole="tab"
+                aria-selected={focused}
+                accessibilityLabel={tab.label}
+                style={(state) => [
+                  styles.item,
+                  rail && styles.itemRail,
+                  rail && short && styles.itemRailShort,
+                  !focused && isHovered(state) && styles.itemHover,
+                  state.pressed && styles.pressed,
+                ]}>
+                {focused && <LinearGradient colors={gradients.orange} style={fill} />}
+                <Icon name={tab.icon} size={rail ? 22 : 20} color={ink} />
+                <Txt variant={rail ? 'label' : 'bodyStrong'} color={ink}>
+                  {tab.label}
+                </Txt>
+              </Pressable>
+            );
+          })}
+        </View>
 
-      {rail ? (
-        <IconButton
-          icon="plus"
-          tone="white"
-          size={48}
-          onPress={addReading}
-          accessibilityLabel="Add a new reading"
-          style={styles.addRail}
-          testID="nav-add-reading"
-        />
-      ) : (
-        <PillButton
-          label="Add a reading"
-          icon="plus"
-          tone="white"
-          onPress={addReading}
-          style={styles.add}
-          testID="nav-add-reading"
-        />
-      )}
+        {rail ? (
+          <IconButton
+            icon="plus"
+            tone="white"
+            size={48}
+            onPress={addReading}
+            accessibilityLabel="Add a new reading"
+            style={short ? styles.addShort : styles.add}
+            testID="nav-add-reading"
+          />
+        ) : (
+          <PillButton
+            label="Add a reading"
+            icon="plus"
+            tone="white"
+            onPress={addReading}
+            style={short ? styles.addShort : styles.add}
+            testID="nav-add-reading"
+          />
+        )}
 
-      <View style={styles.spacer} />
+        <View style={styles.spacer} />
 
-      {!rail && (
-        <Card round={24} style={styles.note}>
-          <Mascot pose={pose} height={64} />
-          <Txt variant="small" color={colors.textDim} style={styles.noteText}>
-            {line}
-          </Txt>
-        </Card>
-      )}
+        {!rail && (
+          <Card round={24} style={styles.note}>
+            <Mascot pose={pose} height={64} />
+            <Txt variant="small" color={colors.textDim} style={styles.noteText}>
+              {line}
+            </Txt>
+          </Card>
+        )}
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   side: { borderRightWidth: 1, borderRightColor: colors.hairline, backgroundColor: colors.bg },
-  sidebar: { width: SIDEBAR_WIDTH, paddingHorizontal: 20 },
-  rail: { width: RAIL_WIDTH, paddingHorizontal: 10, alignItems: 'center' },
+  // at least as tall as the window, so the note can sit at the bottom when there is room
+  content: { flexGrow: 1 },
+  rail: { alignItems: 'center' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 30, paddingLeft: 4 },
   brandRail: { paddingLeft: 0 },
+  brandShort: { marginBottom: 14 },
   mark: {
     width: 42,
     height: 42,
@@ -179,11 +193,12 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   itemRail: { flexDirection: 'column', justifyContent: 'center', gap: 3, height: 62, paddingHorizontal: 0, borderRadius: 22 },
+  itemRailShort: { height: 54 },
   itemHover: { backgroundColor: colors.surfaceHigh },
   pressed: { opacity: 0.8 },
   add: { marginTop: 22 },
-  addRail: { marginTop: 22 },
-  spacer: { flex: 1 },
+  addShort: { marginTop: 12 },
+  spacer: { flex: 1, minHeight: 16 },
   note: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12 },
   noteText: { flex: 1 },
 });

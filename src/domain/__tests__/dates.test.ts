@@ -1,6 +1,7 @@
 import {
   addDays,
   dayKey,
+  daySpan,
   daysBetween,
   monthGrid,
   relativeDay,
@@ -19,6 +20,13 @@ describe('dates', () => {
     expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
     expect(addDays('2028-02-28', 1)).toBe('2028-02-29');
     expect(addDays('2027-03-01', -1)).toBe('2027-02-28');
+  });
+
+  it('names a stretch of days as briefly as it can', () => {
+    expect(daySpan('2027-03-03', '2027-03-09')).toBe('3 – 9 Mar 2027');
+    expect(daySpan('2027-02-28', '2027-03-04')).toBe('28 Feb – 4 Mar 2027');
+    expect(daySpan('2026-12-29', '2027-01-02')).toBe('29 Dec 2026 – 2 Jan 2027');
+    expect(daySpan('2027-01-01', '2027-01-01')).toBe('1 Jan 2027');
   });
 
   it('counts whole days between two keys', () => {

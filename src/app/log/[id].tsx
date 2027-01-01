@@ -182,7 +182,7 @@ export default function LogScreen() {
             <IconButton icon="close" onPress={close} accessibilityLabel="Close without saving" testID="close-log" />
           }
         />
-        <Page size={size} bottomSpace={40} toScreenEdge>
+        <Page size={size} bottomSpace={40}>
           {wide ? (
             // the counter on one side, the note and the save button on the other
             <Columns asideWidth={400} gap={36} main={counter} aside={writing} />

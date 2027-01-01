@@ -38,6 +38,11 @@
       body {
         overflow: hidden;
       }
+      /* The app fills the window exactly: pulling past the end of a list must not drag the whole page with it */
+      html,
+      body {
+        overscroll-behavior: none;
+      }
       /* These styles make the root element full-height */
       #root {
         display: flex;

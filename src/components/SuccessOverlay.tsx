@@ -12,6 +12,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { haptics } from '@/lib/haptics';
+import { useLayout } from '@/lib/useLayout';
 import { colors, fill, fonts, gradients } from '@/theme';
 
 import { Glow } from './Backdrop';
@@ -19,6 +20,8 @@ import { Mascot, type MascotPose } from './Mascot';
 import { Txt } from './Txt';
 
 const MASCOT = 300;
+/** In a short window the beaver is smaller, so it cannot climb over the words. */
+const MASCOT_SHORT = 150;
 
 export interface SuccessOverlayProps {
   /** One or two words, set very large: "Nice reading!" */
@@ -38,6 +41,8 @@ export interface SuccessOverlayProps {
  */
 export function SuccessOverlay({ title, figure, detail, pose = 'cheer', onDone }: SuccessOverlayProps) {
   const insets = useSafeAreaInsets();
+  const { short } = useLayout();
+  const mascot = short ? MASCOT_SHORT : MASCOT;
   const flood = useSharedValue(0);
   const words = useSharedValue(0);
   const rise = useSharedValue(MASCOT);
@@ -74,8 +79,18 @@ export function SuccessOverlay({ title, figure, detail, pose = 'cheer', onDone }
         <LinearGradient colors={gradients.orange} style={fill} />
         <Glow color={colors.white} strength={0.34} size={560} style={styles.glow} />
       </Animated.View>
-      <Animated.View style={[styles.words, { paddingTop: insets.top + 72 }, wordsStyle]}>
-        <Txt style={styles.title}>{title}</Txt>
+      {/* the orange fills the glass edge to edge; the words keep inside the safe area */}
+      <Animated.View
+        style={[
+          styles.words,
+          {
+            paddingTop: insets.top + (short ? 20 : 72),
+            paddingLeft: insets.left + 24,
+            paddingRight: insets.right + 24,
+          },
+          wordsStyle,
+        ]}>
+        <Txt style={[styles.title, short && styles.titleShort]}>{title}</Txt>
         <View style={styles.figure}>
           <Txt variant="title" color={colors.onWhite}>
             {figure}
@@ -85,8 +100,9 @@ export function SuccessOverlay({ title, figure, detail, pose = 'cheer', onDone }
           {detail}
         </Txt>
       </Animated.View>
-      <Animated.View style={[styles.mascot, riseStyle]}>
-        <Mascot pose={pose} height={MASCOT} />
+      {/* it rises from the bottom edge of the screen, as if from under the desk */}
+      <Animated.View style={[styles.mascot, { bottom: -mascot * 0.11 }, riseStyle]}>
+        <Mascot pose={pose} height={mascot} />
       </Animated.View>
     </Pressable>
   );
@@ -96,7 +112,7 @@ const styles = StyleSheet.create({
   root: { ...fill, zIndex: 10, alignItems: 'center', overflow: 'hidden' },
   flood: fill,
   glow: { alignSelf: 'center', bottom: -170 },
-  words: { alignItems: 'center', gap: 14, paddingHorizontal: 24 },
+  words: { alignItems: 'center', gap: 14 },
   title: {
     fontFamily: fonts.displayBold,
     fontSize: 52,
@@ -105,6 +121,7 @@ const styles = StyleSheet.create({
     color: colors.white,
     textAlign: 'center',
   },
+  titleShort: { fontSize: 38, lineHeight: 42, letterSpacing: -1.4 },
   figure: {
     backgroundColor: colors.white,
     borderRadius: 999,
@@ -112,5 +129,5 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     transform: [{ rotate: '-3deg' }],
   },
-  mascot: { position: 'absolute', bottom: -34 },
+  mascot: { position: 'absolute' },
 });

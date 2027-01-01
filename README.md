@@ -14,6 +14,8 @@ Built with React Native and Expo (SDK 58). One codebase: an Android app, a web a
 - **Diary entry** – every sitting can carry a note: a thought, a highlight, a line worth keeping.
 - **Book page** – where the bookmark is, how far there is to go, your usual pace, and that book's entries.
 - **Diary** – every entry for every reading, newest first.
+- **Pages** – long lists come a page at a time: the diary in runs of whole days, a book's
+  entries ten to a page, each shelf six books to a page.
 - **Tally** – every page counted towards the next milestone, streaks, the last seven days, and the month's reading days.
 
 Everything is stored on the device (in the browser, for the web version). There is no
@@ -47,7 +49,8 @@ next to them, the diary gets the month beside its entries, a book shows its book
 left and its history on the right, and the forms show a live preview beside the fields.
 Every screen has its own address (`/diary`, `/reading/<id>`, …), the browser's Back button
 retraces them, the tab is titled after the screen, `Esc` closes a form, and buttons and cards
-respond to the pointer.
+respond to the pointer. The page of a list is part of the address too (`/diary?page=3`,
+`/?desk=2&shelf=3`), so it survives a reload and can be bookmarked.
 
 Build it with:
 
@@ -121,12 +124,14 @@ live in `app.json` and in config plugins.
 
 ```
 src/
-  domain/      Plain TypeScript: types, date maths, library rules, statistics. No React. Unit tested.
+  domain/      Plain TypeScript: types, date maths, library rules, statistics, paging. No React.
+               Unit tested.
   store/       One persisted zustand store (AsyncStorage) wrapping the domain functions.
   theme/       Colours, gradients, typefaces, spacing.
-  lib/         Small hooks and helpers (haptics, hold-to-repeat, layout for the window size).
+  lib/         Small hooks and helpers (haptics, hold-to-repeat, layout for the window size,
+               which page of a list is open).
   components/  The building blocks: cards, pills, buttons, the mascot, the page counter, charts,
-               the bottom tab bar and the side navigation.
+               the pager, the bottom tab bar and the side navigation.
   app/         Screens, as expo-router routes.
 public/        Web only: the page shell, manifest, icons and hosting rules, copied into the site.
 plugins/       Expo config plugins.
@@ -134,9 +139,34 @@ scripts/       Generates the icon, splash and web images from the mascot.
 assets/        The mascot poses, and the generated icon and splash images.
 ```
 
-How a screen is arranged is decided in one place, `src/lib/useLayout.ts`, from the width of
+How a screen is arranged is decided in one place, `src/lib/useLayout.ts`, from the size of
 the window. Screens ask it whether there is room for a second column and lay themselves out
-accordingly, so a tablet, a foldable and a browser window all get the layout that fits.
+accordingly, so a tablet, a foldable and a browser window all get the layout that fits. A
+window with little height (a phone on its side) gets the rail instead of the bottom bar, and
+its headlines scroll away with the page instead of staying put.
+
+### Safe areas
+
+Nothing a screen draws goes under the status bar, a notch, the rounded corners or the system
+navigation bar. That is kept in one place: every screen is wrapped in `Screen`
+(`src/components/Backdrop.tsx`), which pads all four sides by the device's safe-area insets,
+so only the page colour and the glows behind it reach the edges of the glass. Two things
+stand on an edge themselves and clear it for the screen: the bottom tab bar (screens of a tab
+pass `aboveTabBar`) and the side navigation on the left. Each screen scrolls inside `Page`,
+which clips at its own edges, so a list ends at the tab bar instead of sliding under it. The
+confirm slip and the "entry saved" flood fill the screen but keep their words inside the same
+insets. New screens get all of this by using `Screen` and `Page`.
+
+### Pagination
+
+The rules for cutting a list into pages are plain functions in `src/domain/paging.ts` (how
+many pages, which items are on one, which page numbers to offer, and how to fill a page with
+whole days without splitting one). `usePager` (`src/lib/usePager.ts`) keeps the open page in
+the screen's address, lands on the nearest page when the one asked for does not exist, and
+turns back to page 1 when a new entry is written. `Pager` (`src/components/Pager.tsx`) draws
+the arrows and page numbers, shows as many numbers as its width allows, and brings the top of
+the list back into view when the page is turned. Because the cutting is separate from the
+screen, a list fetched from a server a page at a time can follow the same rules.
 
 The rules of the app (what counts as a session, when a reading is finished, how a streak is
 counted) are in `src/domain` and know nothing about the UI or storage. Swapping local storage
