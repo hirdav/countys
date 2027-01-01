@@ -71,9 +71,17 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - uses: gradle/actions/setup-gradle@v6
+      # android/ is generated later by prebuild, so the cache is keyed on the
+      # lockfile: the Gradle dependency set only changes when packages do.
+      - name: Cache Gradle downloads
+        uses: actions/cache@v6
         with:
-          cache-provider: basic
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
 
       - run: npm ci
 
