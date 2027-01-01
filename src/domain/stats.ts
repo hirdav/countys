@@ -154,3 +154,33 @@ export function summarise(readings: Reading[], sessions: Session[], today: DayKe
     inProgress: readings.filter((r) => r.finishedAt == null).length,
   };
 }
+
+/** Round numbers worth celebrating on the way up. */
+const MILESTONES = [50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000];
+
+export interface Milestone {
+  /** The milestone being worked towards. */
+  target: number;
+  /** The one before it, where this stretch began. */
+  from: number;
+  pagesLeft: number;
+  /** 0–1 of the way from `from` to `target`. */
+  fraction: number;
+}
+
+/** The next round number of pages ahead of a reader, and how far along they are to it. */
+export function nextMilestone(totalPages: number): Milestone {
+  const total = Math.max(0, totalPages);
+  const last = MILESTONES[MILESTONES.length - 1];
+  let target = MILESTONES.find((m) => m > total);
+  // beyond the list, keep going in steps of the largest one
+  if (target == null) target = (Math.floor(total / last) + 1) * last;
+  const index = MILESTONES.indexOf(target);
+  const from = index > 0 ? MILESTONES[index - 1] : index === 0 ? 0 : target - last;
+  return {
+    target,
+    from,
+    pagesLeft: target - total,
+    fraction: (total - from) / (target - from),
+  };
+}

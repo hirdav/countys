@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import Animated, {
@@ -10,7 +11,7 @@ import Animated, {
 
 import { haptics } from '@/lib/haptics';
 import { useHoldRepeat } from '@/lib/useHoldRepeat';
-import { colors, fonts, LINE } from '@/theme';
+import { colors, fill, fonts, gradients } from '@/theme';
 
 import { Icon, type IconName } from './Icon';
 
@@ -18,14 +19,14 @@ const SIZE = 62;
 
 function StepButton({
   icon,
-  color,
+  primary = false,
   label,
   disabled,
   onStep,
   testID,
 }: {
   icon: IconName;
-  color: string;
+  primary?: boolean;
   label: string;
   disabled: boolean;
   onStep: () => void;
@@ -41,15 +42,14 @@ function StepButton({
       accessibilityState={{ disabled }}
       hitSlop={6}
       testID={testID}
-      style={[styles.step, disabled && styles.stepDisabled]}>
-      {({ pressed }) => (
-        <>
-          <View style={styles.stepShadow} />
-          <View style={[styles.stepFace, { backgroundColor: color }, pressed && styles.stepPressed]}>
-            <Icon name={icon} size={30} weight={3} />
-          </View>
-        </>
-      )}
+      style={({ pressed }) => [
+        styles.step,
+        !primary && styles.stepGhost,
+        pressed && styles.stepPressed,
+        disabled && styles.stepDisabled,
+      ]}>
+      {primary && <LinearGradient colors={gradients.orange} style={fill} />}
+      <Icon name={icon} size={28} weight={2.4} />
     </Pressable>
   );
 }
@@ -94,7 +94,6 @@ export function PageCounter({ value, max, onChange }: PageCounterProps) {
     <View style={styles.row}>
       <StepButton
         icon="minus"
-        color={colors.paper}
         label="One page back"
         disabled={value <= 0}
         onStep={() => step(-1)}
@@ -109,17 +108,18 @@ export function PageCounter({ value, max, onChange }: PageCounterProps) {
           keyboardType="number-pad"
           inputMode="numeric"
           returnKeyType="done"
+          keyboardAppearance="dark"
+          selectionColor={colors.orange}
           selectTextOnFocus
           maxLength={5}
           accessibilityLabel="Page you stopped at"
           testID="page-input"
           style={styles.figure}
         />
-        <View style={styles.underline} />
       </Animated.View>
       <StepButton
         icon="plus"
-        color={colors.yellow}
+        primary
         label="One page forward"
         disabled={value >= max}
         onStep={() => step(1)}
@@ -130,40 +130,29 @@ export function PageCounter({ value, max, onChange }: PageCounterProps) {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14 },
-  figureWrap: { flex: 1, maxWidth: 200, alignItems: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 },
+  figureWrap: { flex: 1, maxWidth: 210, alignItems: 'center' },
   figure: {
     alignSelf: 'stretch',
     textAlign: 'center',
-    fontFamily: fonts.display,
-    fontSize: 68,
+    fontFamily: fonts.displayBold,
+    fontSize: 72,
     // Android pads custom fonts generously; a fixed box keeps the figure centred on both platforms
-    height: 84,
+    height: 88,
     padding: 0,
-    color: colors.ink,
-    letterSpacing: -1.5,
+    color: colors.text,
+    letterSpacing: -3,
     outlineWidth: 0,
   },
-  underline: { alignSelf: 'stretch', height: LINE, backgroundColor: colors.ink, marginTop: 2 },
-  step: { width: SIZE + 4, height: SIZE + 4 },
-  stepDisabled: { opacity: 0.35 },
-  stepShadow: {
-    position: 'absolute',
-    left: 4,
-    top: 4,
+  step: {
     width: SIZE,
     height: SIZE,
     borderRadius: SIZE / 2,
-    backgroundColor: colors.ink,
-  },
-  stepFace: {
-    width: SIZE,
-    height: SIZE,
-    borderRadius: SIZE / 2,
-    borderWidth: LINE,
-    borderColor: colors.ink,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
-  stepPressed: { transform: [{ translateX: 3 }, { translateY: 3 }] },
+  stepGhost: { borderWidth: 1, borderColor: colors.outline, backgroundColor: 'rgba(255,255,255,0.05)' },
+  stepPressed: { opacity: 0.8, transform: [{ scale: 0.95 }] },
+  stepDisabled: { opacity: 0.3 },
 });

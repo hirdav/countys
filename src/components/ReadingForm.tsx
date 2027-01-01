@@ -5,9 +5,9 @@ import type { CoverKey, NewReadingInput, ReadingKind, RibbonKey } from '@/domain
 import { colors, coverKeys, covers, ribbonFor, ribbonKeys, ribbons } from '@/theme';
 
 import { BookCard, KIND_LABEL } from './BookCard';
+import { PillButton } from './Button';
 import { Chip } from './Chip';
 import { Field } from './Field';
-import { InkButton } from './InkButton';
 import { Swatches } from './Swatches';
 import { Txt } from './Txt';
 
@@ -19,14 +19,12 @@ const COVER_OPTIONS = coverKeys.map((key) => ({
   key,
   label: covers[key].label,
   color: covers[key].base,
-  tick: covers[key].text,
 }));
 
 const RIBBON_OPTIONS = ribbonKeys.map((key) => ({
   key,
   label: ribbons[key].label,
   color: ribbons[key].base,
-  tick: key === 'blue' || key === 'green' ? colors.paper : colors.ink,
 }));
 
 const digits = (raw: string) => raw.replace(/[^0-9]/g, '').slice(0, 5);
@@ -47,8 +45,8 @@ export interface ReadingFormProps {
 }
 
 /**
- * The form for a reading, with the book itself drawn above it: whatever is
- * written on the lines below is printed on the cover as it is typed.
+ * The form for a reading, with its card drawn above it: whatever is typed
+ * below shows up on the card straight away, as it will look on the shelf.
  */
 export function ReadingForm({ initial, mode, currentPage, submitLabel, onSubmit }: ReadingFormProps) {
   const [title, setTitle] = useState(initial.title);
@@ -101,7 +99,7 @@ export function ReadingForm({ initial, mode, currentPage, submitLabel, onSubmit 
         autoCapitalize="words"
         returnKeyType="next"
         maxLength={120}
-        error={tried && titleMissing ? 'It needs a title before it can go on the desk.' : undefined}
+        error={tried && titleMissing ? 'It needs a title before it can go on the shelf.' : undefined}
         testID="field-title"
       />
 
@@ -116,7 +114,7 @@ export function ReadingForm({ initial, mode, currentPage, submitLabel, onSubmit 
       />
 
       <View>
-        <Txt variant="label" color={colors.inkSoft}>
+        <Txt variant="label" color={colors.textDim} style={styles.kindLabel}>
           What is it?
         </Txt>
         <View style={styles.kinds}>
@@ -133,30 +131,34 @@ export function ReadingForm({ initial, mode, currentPage, submitLabel, onSubmit 
       </View>
 
       <View style={styles.pair}>
-        <Field
-          label="Pages in total"
-          value={total}
-          onChangeText={(raw) => setTotal(digits(raw))}
-          placeholder="—"
-          keyboardType="number-pad"
-          inputMode="numeric"
-          maxLength={5}
-          testID="field-total"
-        />
-        {mode === 'new' && (
+        <View style={styles.half}>
           <Field
-            label="Already on page"
-            value={start}
-            onChangeText={(raw) => setStart(digits(raw))}
-            placeholder="0"
+            label="Pages in total"
+            value={total}
+            onChangeText={(raw) => setTotal(digits(raw))}
+            placeholder="—"
             keyboardType="number-pad"
             inputMode="numeric"
             maxLength={5}
-            testID="field-start"
+            testID="field-total"
           />
+        </View>
+        {mode === 'new' && (
+          <View style={styles.half}>
+            <Field
+              label="Already on page"
+              value={start}
+              onChangeText={(raw) => setStart(digits(raw))}
+              placeholder="0"
+              keyboardType="number-pad"
+              inputMode="numeric"
+              maxLength={5}
+              testID="field-start"
+            />
+          </View>
         )}
       </View>
-      <Txt variant="small" color={colors.inkFaint} style={styles.pagesHint}>
+      <Txt variant="small" color={colors.textFaint} style={styles.pagesHint}>
         Leave the total empty if it has no page numbers. You can still count what you read.
       </Txt>
 
@@ -171,15 +173,17 @@ export function ReadingForm({ initial, mode, currentPage, submitLabel, onSubmit 
         }}
       />
 
-      <InkButton label={submitLabel} icon="check" size="lg" onPress={submit} style={styles.submit} testID="submit-reading" />
+      <PillButton label={submitLabel} icon="check" size="lg" onPress={submit} style={styles.submit} testID="submit-reading" />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   form: { gap: 20 },
+  kindLabel: { marginLeft: 6 },
   kinds: { flexDirection: 'row', gap: 8, marginTop: 8 },
-  pair: { flexDirection: 'row', gap: 18 },
-  pagesHint: { marginTop: -12 },
+  pair: { flexDirection: 'row', gap: 12 },
+  half: { flex: 1 },
+  pagesHint: { marginTop: -10, marginLeft: 6 },
   submit: { marginTop: 6 },
 });

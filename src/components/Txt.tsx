@@ -7,7 +7,7 @@ export interface TxtProps extends TextProps {
   color?: string;
 }
 
-/** All text in the app goes through here so the three typefaces stay consistent. */
-export function Txt({ variant = 'body', color = colors.ink, style, ...rest }: TxtProps) {
+/** All text in the app goes through here so the two typefaces stay consistent. */
+export function Txt({ variant = 'body', color = colors.text, style, ...rest }: TxtProps) {
   return <Text maxFontSizeMultiplier={1.35} {...rest} style={[text[variant], { color }, style]} />;
 }

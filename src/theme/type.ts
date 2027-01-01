@@ -1,51 +1,48 @@
-import { Caveat_500Medium } from '@expo-google-fonts/caveat/500Medium';
-import { Caveat_700Bold } from '@expo-google-fonts/caveat/700Bold';
-import { Fraunces_400Regular } from '@expo-google-fonts/fraunces/400Regular';
-import { Fraunces_400Regular_Italic } from '@expo-google-fonts/fraunces/400Regular_Italic';
-import { Fraunces_600SemiBold } from '@expo-google-fonts/fraunces/600SemiBold';
-import { Fraunces_800ExtraBold } from '@expo-google-fonts/fraunces/800ExtraBold';
-import { SpecialElite_400Regular } from '@expo-google-fonts/special-elite/400Regular';
+import { InterTight_400Regular_Italic } from '@expo-google-fonts/inter-tight/400Regular_Italic';
+import { InterTight_500Medium } from '@expo-google-fonts/inter-tight/500Medium';
+import { InterTight_600SemiBold } from '@expo-google-fonts/inter-tight/600SemiBold';
+import { Outfit_400Regular } from '@expo-google-fonts/outfit/400Regular';
+import { Outfit_500Medium } from '@expo-google-fonts/outfit/500Medium';
+import { Outfit_600SemiBold } from '@expo-google-fonts/outfit/600SemiBold';
 import type { TextStyle } from 'react-native';
 
 /**
- * Three voices:
- *  - Fraunces, a soft old-style serif, for anything printed (titles, text);
- *  - Caveat, a pen hand, for anything the reader wrote or the diary "says";
- *  - Special Elite, a worn typewriter, for stamps, labels and figures.
+ * Two faces:
+ *  - Inter Tight, a close-set grotesque, for headlines and figures;
+ *  - Outfit, a round geometric sans, for everything you read at small sizes.
+ * Notes the reader wrote are set in Inter Tight italic so they sound like a voice.
  */
 export const fontAssets = {
-  Fraunces_400Regular,
-  Fraunces_400Regular_Italic,
-  Fraunces_600SemiBold,
-  Fraunces_800ExtraBold,
-  Caveat_500Medium,
-  Caveat_700Bold,
-  SpecialElite_400Regular,
+  InterTight_500Medium,
+  InterTight_600SemiBold,
+  InterTight_400Regular_Italic,
+  Outfit_400Regular,
+  Outfit_500Medium,
+  Outfit_600SemiBold,
 };
 
 export const fonts = {
-  display: 'Fraunces_800ExtraBold',
-  serifBold: 'Fraunces_600SemiBold',
-  serif: 'Fraunces_400Regular',
-  serifItalic: 'Fraunces_400Regular_Italic',
-  hand: 'Caveat_500Medium',
-  handBold: 'Caveat_700Bold',
-  type: 'SpecialElite_400Regular',
+  display: 'InterTight_500Medium',
+  displayBold: 'InterTight_600SemiBold',
+  italic: 'InterTight_400Regular_Italic',
+  body: 'Outfit_400Regular',
+  medium: 'Outfit_500Medium',
+  semibold: 'Outfit_600SemiBold',
 } as const;
 
 export const text = {
-  display: { fontFamily: fonts.display, fontSize: 32, lineHeight: 36, letterSpacing: -0.4 },
-  title: { fontFamily: fonts.display, fontSize: 23, lineHeight: 27, letterSpacing: -0.2 },
-  heading: { fontFamily: fonts.serifBold, fontSize: 18, lineHeight: 23 },
-  body: { fontFamily: fonts.serif, fontSize: 16, lineHeight: 23 },
-  bodyItalic: { fontFamily: fonts.serifItalic, fontSize: 16, lineHeight: 23 },
-  small: { fontFamily: fonts.serif, fontSize: 13.5, lineHeight: 19 },
-  hand: { fontFamily: fonts.hand, fontSize: 22, lineHeight: 27 },
-  handLarge: { fontFamily: fonts.handBold, fontSize: 30, lineHeight: 34 },
-  /** Typewritten capitals for labels and column heads. */
-  label: { fontFamily: fonts.type, fontSize: 11.5, lineHeight: 15, letterSpacing: 1.4, textTransform: 'uppercase' },
-  /** Typewritten figures and dates. */
-  type: { fontFamily: fonts.type, fontSize: 14, lineHeight: 19, letterSpacing: 0.3 },
+  /** Screen headlines, usually two-tone: a white line, then a grey one. */
+  display: { fontFamily: fonts.display, fontSize: 34, lineHeight: 37, letterSpacing: -1.1 },
+  title: { fontFamily: fonts.display, fontSize: 24, lineHeight: 28, letterSpacing: -0.6 },
+  heading: { fontFamily: fonts.medium, fontSize: 18, lineHeight: 23, letterSpacing: -0.1 },
+  body: { fontFamily: fonts.body, fontSize: 15.5, lineHeight: 22 },
+  bodyStrong: { fontFamily: fonts.medium, fontSize: 15.5, lineHeight: 22 },
+  small: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18 },
+  label: { fontFamily: fonts.medium, fontSize: 12.5, lineHeight: 16, letterSpacing: 0.1 },
+  /** Statistics and page numbers. */
+  figure: { fontFamily: fonts.displayBold, fontSize: 28, lineHeight: 32, letterSpacing: -0.9 },
+  /** What the reader wrote. */
+  note: { fontFamily: fonts.italic, fontSize: 16, lineHeight: 23, letterSpacing: -0.1 },
 } satisfies Record<string, TextStyle>;
 
 export type TextVariant = keyof typeof text;

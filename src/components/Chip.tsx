@@ -1,10 +1,10 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
-import { colors, LINE } from '@/theme';
+import { colors, radius } from '@/theme';
 
 import { Txt } from './Txt';
 
-/** A small outlined pill: quick-add amounts, and the choice of book / article / other. */
+/** A small pill to choose with: quick-add amounts, and book / article / other. */
 export function Chip({
   label,
   onPress,
@@ -27,47 +27,29 @@ export function Chip({
       accessibilityState={{ selected, disabled }}
       accessibilityLabel={label}
       testID={testID}
-      style={[styles.wrap, disabled && styles.disabled]}>
-      {({ pressed }) => (
-        <>
-          <View style={styles.shadow} />
-          <View
-            style={[
-              styles.face,
-              selected && styles.selected,
-              (pressed || selected) && styles.pressed,
-            ]}>
-            <Txt variant="type">{label}</Txt>
-          </View>
-        </>
-      )}
+      style={({ pressed }) => [
+        styles.chip,
+        selected && styles.selected,
+        pressed && styles.pressed,
+        disabled && styles.disabled,
+      ]}>
+      <Txt variant="bodyStrong" style={styles.text}>
+        {label}
+      </Txt>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { paddingRight: 3, paddingBottom: 3 },
-  disabled: { opacity: 0.4 },
-  shadow: {
-    position: 'absolute',
-    left: 3,
-    top: 3,
-    right: 0,
-    bottom: 0,
-    borderRadius: 18,
-    backgroundColor: colors.ink,
+  chip: {
+    height: 40,
+    paddingHorizontal: 16,
+    justifyContent: 'center',
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceHigh,
   },
-  face: {
-    borderWidth: LINE,
-    borderColor: colors.ink,
-    borderRadius: 18,
-    backgroundColor: colors.paper,
-    paddingHorizontal: 13,
-    paddingTop: 8,
-    paddingBottom: 5,
-    minWidth: 50,
-    alignItems: 'center',
-  },
-  selected: { backgroundColor: colors.yellow },
-  pressed: { transform: [{ translateX: 2 }, { translateY: 2 }] },
+  selected: { backgroundColor: colors.orange },
+  pressed: { opacity: 0.75 },
+  disabled: { opacity: 0.35 },
+  text: { fontSize: 14.5, lineHeight: 19 },
 });

@@ -25,11 +25,12 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
+      {/* the app is dark everywhere, so the status bar icons are always light */}
       <StatusBar style="light" />
       <Stack
         screenOptions={{
           headerShown: false,
-          contentStyle: { backgroundColor: colors.paper },
+          contentStyle: { backgroundColor: colors.bg },
         }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="reading/[id]" />

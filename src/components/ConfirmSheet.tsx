@@ -2,11 +2,11 @@ import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, fill } from '@/theme';
 
-import { InkButton } from './InkButton';
-import { Sheet } from './Sheet';
+import { PillButton } from './Button';
+import { Card } from './Card';
 import { Txt } from './Txt';
 
-/** "Are you sure?" as a slip of paper, for anything that tears pages out of the diary. */
+/** "Are you sure?" for anything that removes pages from the diary. */
 export function ConfirmSheet({
   visible,
   title,
@@ -32,22 +32,22 @@ export function ConfirmSheet({
       navigationBarTranslucent>
       <View style={styles.center}>
         <Pressable style={styles.backdrop} onPress={onCancel} accessibilityLabel="Cancel" />
-        <Sheet grain offset={6} style={styles.slip} contentStyle={styles.body}>
+        <Card tone="raised" round={30} style={styles.slip}>
           <Txt variant="title">{title}</Txt>
-          <Txt variant="body" color={colors.inkSoft}>
+          <Txt variant="body" color={colors.textDim}>
             {message}
           </Txt>
           <View style={styles.actions}>
-            <InkButton label="Keep it" color={colors.paper} onPress={onCancel} style={styles.action} />
-            <InkButton
+            <PillButton label="Keep it" tone="white" onPress={onCancel} style={styles.action} />
+            <PillButton
               label={confirmLabel}
-              color={colors.red}
+              tone="danger"
               onPress={onConfirm}
               style={styles.action}
               testID="confirm"
             />
           </View>
-        </Sheet>
+        </Card>
       </View>
     </Modal>
   );
@@ -55,9 +55,8 @@ export function ConfirmSheet({
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  backdrop: { ...fill, backgroundColor: 'rgba(28,26,23,0.55)' },
-  slip: { width: '100%', maxWidth: 380, transform: [{ rotate: '-1deg' }] },
-  body: { padding: 18, gap: 10 },
-  actions: { flexDirection: 'row', gap: 10, marginTop: 8 },
-  action: { flex: 1 },
+  backdrop: { ...fill, backgroundColor: 'rgba(0,0,0,0.72)' },
+  slip: { width: '100%', maxWidth: 380, padding: 22, gap: 10 },
+  actions: { flexDirection: 'row', gap: 10, marginTop: 10 },
+  action: { flex: 1, paddingHorizontal: 12 },
 });

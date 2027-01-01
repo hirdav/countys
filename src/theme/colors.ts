@@ -1,34 +1,38 @@
 import type { CoverKey, RibbonKey } from '@/domain/types';
 
 /**
- * Flat print colours with a black key line, after a mid-century book
- * illustration: a green hardback on a wooden desk, bright ribbons and tabs.
+ * Three colours do the work: a black wash for the night-time page, one safety
+ * orange that glows against it, and white. Greys only step between them.
  */
 export const colors = {
-  ink: '#1C1A17',
-  inkSoft: '#5A5247',
-  inkFaint: '#8F8573',
+  bg: '#0C0C0C',
+  surface: '#191919',
+  surfaceHigh: '#242424',
+  /** Card edges and dividers. */
+  hairline: 'rgba(255,255,255,0.10)',
+  /** Outlined controls: inputs, ghost buttons. */
+  outline: 'rgba(255,255,255,0.26)',
 
-  paper: '#F6EFDD',
-  paperDeep: '#ECE1C6',
-  paperLine: '#D6C8A4',
-  /** Pages that have already been thumbed through. */
-  paperRead: '#E3D2A6',
+  text: '#FFFFFF',
+  textDim: '#A8A8A8',
+  textFaint: '#727272',
 
-  wood: '#9A4A28',
-  woodDark: '#7C3A1E',
+  orange: '#F4601C',
+  orangeLight: '#FF8A3D',
+  orangeDeep: '#E2300A',
 
-  green: '#1F7A4F',
-  greenDark: '#155C3A',
-  yellow: '#F5CB3C',
-  blue: '#2E5BD4',
-  red: '#E8472C',
-  lilac: '#AE90E8',
-  pink: '#F5B9D2',
-  orange: '#F08B2D',
+  white: '#FFFFFF',
+  /** Text on a white card. */
+  onWhite: '#0C0C0C',
+  onWhiteDim: '#5E5E5E',
 
-  /** Ink-pad red for date stamps. */
-  stamp: '#C2341F',
+  danger: '#FF6B5E',
+} as const;
+
+/** Top-to-bottom fills. The orange runs from a lit edge down into red, like an ember. */
+export const gradients = {
+  orange: ['#FF7E33', '#F4601C', '#E2300A'],
+  fadeToBg: ['rgba(12,12,12,0)', '#0C0C0C'],
 } as const;
 
 export interface CoverStyle {
@@ -36,44 +40,41 @@ export interface CoverStyle {
   base: string;
   /** The darker cloth of the spine. */
   spine: string;
-  /** Text printed on the cover. */
-  text: string;
-  /** Whether the status bar icons above this cover should be light. */
-  lightStatusBar: boolean;
 }
 
+/** Book covers are the only other colours in the app, so each reading stays recognisable. */
 export const covers: Record<CoverKey, CoverStyle> = {
-  green: { label: 'Green', base: colors.green, spine: colors.greenDark, text: colors.paper, lightStatusBar: true },
-  blue: { label: 'Blue', base: colors.blue, spine: '#2145A8', text: colors.paper, lightStatusBar: true },
-  red: { label: 'Red', base: colors.red, spine: '#BC3520', text: colors.ink, lightStatusBar: false },
-  yellow: { label: 'Yellow', base: colors.yellow, spine: '#D9A91F', text: colors.ink, lightStatusBar: false },
-  lilac: { label: 'Lilac', base: colors.lilac, spine: '#8C6CD2', text: colors.ink, lightStatusBar: false },
-  pink: { label: 'Pink', base: colors.pink, spine: '#E291B5', text: colors.ink, lightStatusBar: false },
-  orange: { label: 'Orange', base: colors.orange, spine: '#CC6E18', text: colors.ink, lightStatusBar: false },
-  ink: { label: 'Black', base: '#2B2722', spine: '#121110', text: colors.paper, lightStatusBar: true },
+  orange: { label: 'Orange', base: '#F4601C', spine: '#C2410C' },
+  yellow: { label: 'Yellow', base: '#FFC53D', spine: '#D99A0B' },
+  green: { label: 'Green', base: '#34C77B', spine: '#1F9457' },
+  blue: { label: 'Blue', base: '#4C82FF', spine: '#2F5FD6' },
+  lilac: { label: 'Lilac', base: '#B59BFF', spine: '#8B6CE6' },
+  pink: { label: 'Pink', base: '#FF8FBF', spine: '#DB6196' },
+  red: { label: 'Red', base: '#FF5A4F', spine: '#D13A30' },
+  ink: { label: 'White', base: '#F2F2F2', spine: '#BDBDBD' },
 };
 
 export const coverKeys = Object.keys(covers) as CoverKey[];
 
 export const ribbons: Record<RibbonKey, { label: string; base: string }> = {
-  red: { label: 'Red', base: colors.red },
-  yellow: { label: 'Yellow', base: colors.yellow },
-  blue: { label: 'Blue', base: colors.blue },
-  pink: { label: 'Pink', base: colors.pink },
-  green: { label: 'Green', base: colors.green },
-  orange: { label: 'Orange', base: colors.orange },
+  orange: { label: 'Orange', base: '#F4601C' },
+  yellow: { label: 'Yellow', base: '#FFC53D' },
+  red: { label: 'Red', base: '#FF5A4F' },
+  pink: { label: 'Pink', base: '#FF8FBF' },
+  blue: { label: 'Blue', base: '#4C82FF' },
+  green: { label: 'Green', base: '#34C77B' },
 };
 
 export const ribbonKeys = Object.keys(ribbons) as RibbonKey[];
 
 /** A ribbon that will stand out against each cover, used as the default pairing. */
 export const ribbonFor: Record<CoverKey, RibbonKey> = {
-  green: 'red',
+  green: 'yellow',
   blue: 'yellow',
   red: 'blue',
   yellow: 'red',
   lilac: 'yellow',
   pink: 'blue',
-  orange: 'green',
-  ink: 'yellow',
+  orange: 'yellow',
+  ink: 'orange',
 };

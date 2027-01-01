@@ -1,19 +1,22 @@
 import { useRouter } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { DiaryCover } from '@/components/DiaryCover';
-import { DiaryEntry, MARGIN_WIDTH } from '@/components/DiaryEntry';
+import { Glow, Screen } from '@/components/Backdrop';
+import { EntryCard } from '@/components/EntryCard';
+import { Mascot } from '@/components/Mascot';
 import { Page } from '@/components/Page';
+import { Pill } from '@/components/Pill';
+import { ScreenHeader } from '@/components/ScreenHeader';
+import { SpeechBubble } from '@/components/SpeechBubble';
 import { Txt } from '@/components/Txt';
-import { dayOfMonth, MONTHS, monthOf, relativeDay, stampDate } from '@/domain/dates';
+import { relativeDay, stampDate } from '@/domain/dates';
 import { groupByDay } from '@/domain/stats';
 import { useLibrary } from '@/store/library';
 import { useToday } from '@/store/useToday';
 import { colors, covers } from '@/theme';
 
-const shortMonth = (day: string) => MONTHS[monthOf(day).month].slice(0, 3);
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export default function DiaryScreen() {
   const router = useRouter();
@@ -23,21 +26,31 @@ export default function DiaryScreen() {
 
   const days = useMemo(() => groupByDay(sessions), [sessions]);
   const byId = useMemo(() => new Map(readings.map((r) => [r.id, r])), [readings]);
-
-  const title =
-    sessions.length === 0
-      ? 'Blank pages, for now'
-      : `${sessions.length} ${sessions.length === 1 ? 'entry' : 'entries'} over ${days.length} ${days.length === 1 ? 'day' : 'days'}`;
+  const empty = sessions.length === 0;
 
   return (
-    <View style={styles.screen}>
-      <StatusBar style="light" />
-      <DiaryCover eyebrow="The diary" title={title} />
+    <Screen>
+      <Glow size={520} strength={0.28} style={styles.glow} />
+      <ScreenHeader
+        large
+        left={
+          <Txt variant="label" color={colors.textDim}>
+            The diary
+          </Txt>
+        }
+        title={empty ? 'Blank pages,' : plural(sessions.length, 'entry', 'entries')}
+        subtitle={empty ? 'for now.' : `over ${plural(days.length, 'day', 'days')}.`}
+        accessory={!empty && <Mascot pose="write" height={92} />}
+      />
       <Page bottomSpace={40}>
-        {days.length === 0 ? (
+        {empty ? (
           <View style={styles.empty}>
-            <Txt variant="display">Nothing written yet.</Txt>
-            <Txt variant="body" color={colors.inkSoft}>
+            <Glow size={360} strength={0.45} style={styles.emptyGlow} />
+            <SpeechBubble tilt={-6} style={styles.emptyBubble}>
+              I will write it all down.
+            </SpeechBubble>
+            <Mascot pose="write" height={210} float />
+            <Txt variant="body" color={colors.textDim} style={styles.emptyText}>
               Every time you log a reading session it is written here, newest first: what you read,
               how far you got, and anything you wanted to remember.
             </Txt>
@@ -46,45 +59,43 @@ export default function DiaryScreen() {
           days.map((group) => (
             <View key={group.day} style={styles.day}>
               <View style={styles.dayHead}>
-                <Txt variant="label" color={colors.inkSoft} style={styles.dayName}>
-                  {relativeDay(group.day, today)}
+                <Txt variant="heading">{relativeDay(group.day, today)}</Txt>
+                {/* older days are already named by their date, so it is not repeated */}
+                <Txt variant="small" color={colors.textFaint} style={styles.dayDate}>
+                  {/\d/.test(relativeDay(group.day, today)) ? '' : stampDate(group.day)}
                 </Txt>
-                <View style={styles.dayRule} />
-                <Txt variant="label" color={colors.inkFaint}>
-                  {group.pages > 0 ? `${group.pages} pp · ` : ''}
-                  {stampDate(group.day)}
-                </Txt>
+                {group.pages > 0 && <Pill label={`${group.pages} pp`} tone="dark" />}
               </View>
-              {group.sessions.map((session, i) => {
-                const reading = byId.get(session.readingId);
-                return (
-                  <DiaryEntry
-                    key={session.id}
-                    session={session}
-                    margin={
-                      i === 0
-                        ? { top: `${dayOfMonth(group.day)}`, bottom: shortMonth(group.day) }
-                        : null
-                    }
-                    title={reading?.title ?? 'A reading no longer on the shelf'}
-                    swatch={reading ? covers[reading.cover].base : colors.paperDeep}
-                    onPress={reading ? () => router.push(`/reading/${reading.id}`) : undefined}
-                  />
-                );
-              })}
+              <View style={styles.entries}>
+                {group.sessions.map((session) => {
+                  const reading = byId.get(session.readingId);
+                  return (
+                    <EntryCard
+                      key={session.id}
+                      session={session}
+                      title={reading?.title ?? 'A reading no longer on the shelf'}
+                      swatch={reading ? covers[reading.cover].base : colors.textFaint}
+                      onPress={reading ? () => router.push(`/reading/${reading.id}`) : undefined}
+                    />
+                  );
+                })}
+              </View>
             </View>
           ))
         )}
       </Page>
-    </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.paper },
-  empty: { marginTop: 20, gap: 12 },
-  day: { marginBottom: 14 },
-  dayHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 2 },
-  dayName: { minWidth: MARGIN_WIDTH - 10, color: colors.ink },
-  dayRule: { flex: 1, height: 1.5, backgroundColor: colors.paperLine },
+  glow: { top: -320, left: -260 },
+  day: { marginBottom: 24 },
+  dayHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
+  dayDate: { flex: 1 },
+  entries: { gap: 10 },
+  empty: { alignItems: 'center', paddingTop: 12 },
+  emptyGlow: { top: 10, alignSelf: 'center' },
+  emptyBubble: { alignSelf: 'center', marginRight: 120, marginBottom: -4, zIndex: 1 },
+  emptyText: { textAlign: 'center', marginTop: 18, maxWidth: 330 },
 });

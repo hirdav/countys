@@ -1,21 +1,32 @@
 # Countys
 
 A reading diary. Put a book, an article, or anything else with pages on the desk, and
-write down where you stopped each time you read. The app keeps the count; what you
-see is a diary that slowly fills up.
+write down where you stopped each time you read. The app keeps the count, and a small
+beaver keeps you company while the diary fills up.
 
 Built with React Native and Expo (SDK 58). Android first; the same code runs on iOS.
 
 ## What it does
 
-- **Shelf** – everything you are reading, each with its own cover, ribbon and page counter.
+- **Shelf** – everything you are reading, each with its own cover colour, ribbon and page counter.
 - **Page counter** – tap `+` / `−`, hold to run, use the quick chips (`+1 +5 +10 +25`, *the end*), or type the page.
 - **Diary entry** – every sitting can carry a note: a thought, a highlight, a line worth keeping.
 - **Book page** – where the bookmark is, how far there is to go, your usual pace, and that book's entries.
 - **Diary** – every entry for every reading, newest first.
-- **Tally** – a book that gets thicker as your pages add up, streaks, the last seven days, and a stamp card for the month.
+- **Tally** – every page counted towards the next milestone, streaks, the last seven days, and the month's reading days.
 
 Everything is stored on the device. There is no account, and the app sends nothing anywhere.
+
+## How it looks
+
+Dark, with one colour: a black page (`#0C0C0C`), safety orange (`#F4601C`) that glows against
+it, and white. Cards are soft and round, controls are pills, and the navigation is a white
+capsule floating at the bottom. Headlines are set in Inter Tight, everything else in Outfit.
+
+The mascot is a beaver. Its six poses (`assets/mascot/`: hello, reading, cheer, peek, sleep,
+write) are flat images painted to look like 3D renders, generated with ElevenLabs image
+generation from one base picture so the character stays the same in each. The app icon and
+splash screen are composed from those pictures by `scripts/generate-assets.mjs`.
 
 ## Get the APK
 
@@ -70,12 +81,13 @@ live in `app.json` and in config plugins.
 src/
   domain/      Plain TypeScript: types, date maths, library rules, statistics. No React. Unit tested.
   store/       One persisted zustand store (AsyncStorage) wrapping the domain functions.
-  theme/       Colours, typefaces, spacing.
+  theme/       Colours, gradients, typefaces, spacing.
   lib/         Small hooks and helpers (haptics, hold-to-repeat).
-  components/  The diary's building blocks: covers, ribbons, page block, stamps, counter, charts.
+  components/  The building blocks: cards, pills, buttons, the mascot, the page counter, charts.
   app/         Screens, as expo-router routes.
 plugins/       Expo config plugins.
-scripts/       Generates the icon, splash and texture images.
+scripts/       Generates the icon and splash images from the mascot.
+assets/        The mascot poses, and the generated icon and splash images.
 ```
 
 The rules of the app (what counts as a session, when a reading is finished, how a streak is

@@ -1,22 +1,20 @@
-import { StatusBar } from 'expo-status-bar';
 import { useMemo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
-import { DiaryCover } from '@/components/DiaryCover';
-import { LedgerCard } from '@/components/LedgerCard';
-import { MonthStamps } from '@/components/MonthStamps';
+import { Glow, Screen } from '@/components/Backdrop';
+import { Card } from '@/components/Card';
+import { MilestoneMeter } from '@/components/MilestoneMeter';
+import { MonthDots } from '@/components/MonthDots';
 import { Page } from '@/components/Page';
-import { PageStack } from '@/components/PageStack';
+import { ScreenHeader } from '@/components/ScreenHeader';
 import { SectionLabel } from '@/components/SectionLabel';
-import { Sheet } from '@/components/Sheet';
+import { StatTiles } from '@/components/StatTiles';
 import { Txt } from '@/components/Txt';
 import { WeekBars } from '@/components/WeekBars';
 import { lastDays, readingDays, summarise } from '@/domain/stats';
 import { useLibrary } from '@/store/library';
 import { useToday } from '@/store/useToday';
 import { colors } from '@/theme';
-
-const count = (n: number) => n.toLocaleString('en-US');
 
 export default function TallyScreen() {
   const readings = useLibrary((state) => state.readings);
@@ -25,61 +23,59 @@ export default function TallyScreen() {
 
   const summary = useMemo(() => summarise(readings, sessions, today), [readings, sessions, today]);
   const week = useMemo(() => lastDays(sessions, today, 7), [sessions, today]);
-  const stampedDays = useMemo(() => readingDays(sessions), [sessions]);
+  const daysRead = useMemo(() => readingDays(sessions), [sessions]);
 
   return (
-    <View style={styles.screen}>
-      <StatusBar style="light" />
-      <DiaryCover
-        eyebrow="The tally"
-        title={
-          summary.totalPages === 0
-            ? 'Not a page yet'
-            : `${count(summary.totalPages)} ${summary.totalPages === 1 ? 'page' : 'pages'} so far`
+    <Screen>
+      <Glow size={520} strength={0.26} style={styles.glow} />
+      <ScreenHeader
+        large
+        left={
+          <Txt variant="label" color={colors.textDim}>
+            The tally
+          </Txt>
         }
+        title={summary.totalPages === 0 ? 'Not a page yet,' : 'Every page,'}
+        subtitle={summary.totalPages === 0 ? 'but soon.' : 'counted up.'}
       />
       <Page bottomSpace={40}>
-        <Txt variant="title">The book of everything you have read</Txt>
-        <Txt variant="body" color={colors.inkSoft} style={styles.lede}>
-          All your pages, bound into one volume. It gets thicker every time you write in the diary.
-        </Txt>
-        <PageStack totalPages={summary.totalPages} />
+        <MilestoneMeter totalPages={summary.totalPages} />
 
-        <LedgerCard
-          style={styles.ledger}
+        <StatTiles
+          style={styles.tiles}
           columns={[
-            { label: 'Pages', value: count(summary.totalPages) },
             { label: 'Days read', value: `${summary.readingDays}` },
             { label: 'Finished', value: `${summary.finished}` },
-          ]}
-        />
-        <LedgerCard
-          style={styles.ledgerSecond}
-          columns={[
-            { label: 'Streak now', value: `${summary.streak}`, unit: summary.streak === 1 ? 'day' : 'days' },
-            { label: 'Longest', value: `${summary.longestStreak}`, unit: summary.longestStreak === 1 ? 'day' : 'days' },
             { label: 'On the desk', value: `${summary.inProgress}` },
           ]}
         />
+        <StatTiles
+          style={styles.tiles}
+          columns={[
+            { label: 'Streak now', value: `${summary.streak}`, unit: summary.streak === 1 ? 'day' : 'days' },
+            { label: 'Longest', value: `${summary.longestStreak}`, unit: summary.longestStreak === 1 ? 'day' : 'days' },
+          ]}
+        />
 
-        <SectionLabel trailing={`${summary.pagesThisWeek} pp`}>The last seven days</SectionLabel>
-        <Sheet grain contentStyle={styles.card}>
+        <SectionLabel trailing={`${summary.pagesThisWeek} pp`} style={styles.section}>
+          The last seven days
+        </SectionLabel>
+        <Card style={styles.card}>
           <WeekBars days={week} />
-        </Sheet>
+        </Card>
 
-        <SectionLabel>Stamp card</SectionLabel>
-        <Sheet grain contentStyle={styles.card}>
-          <MonthStamps readDays={stampedDays} today={today} />
-        </Sheet>
+        <SectionLabel style={styles.section}>Reading days</SectionLabel>
+        <Card style={styles.card}>
+          <MonthDots readDays={daysRead} today={today} />
+        </Card>
       </Page>
-    </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.paper },
-  lede: { marginTop: 4, marginBottom: 16 },
-  ledger: { marginTop: 20 },
-  ledgerSecond: { marginTop: 8 },
-  card: { padding: 14 },
+  glow: { top: -330, alignSelf: 'center' },
+  tiles: { marginTop: 10 },
+  section: { marginTop: 28, marginBottom: 12 },
+  card: { paddingHorizontal: 16, paddingVertical: 18 },
 });

@@ -4,7 +4,7 @@ import { colors } from '@/theme';
 
 import { Txt } from './Txt';
 
-/** A typewritten heading with a ruled line running out to the margin. */
+/** A section heading, with an optional count or total at the far end. */
 export function SectionLabel({
   children,
   trailing,
@@ -15,13 +15,12 @@ export function SectionLabel({
   style?: StyleProp<ViewStyle>;
 }) {
   return (
-    <View style={[styles.row, style]} accessibilityRole="header">
-      <Txt variant="label" color={colors.inkSoft}>
+    <View style={[styles.row, style]}>
+      <Txt variant="heading" accessibilityRole="header">
         {children}
       </Txt>
-      <View style={styles.rule} />
       {trailing != null && (
-        <Txt variant="label" color={colors.inkFaint}>
+        <Txt variant="small" color={colors.textDim}>
           {trailing}
         </Txt>
       )}
@@ -30,6 +29,5 @@ export function SectionLabel({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 26, marginBottom: 12 },
-  rule: { flex: 1, height: 1.5, backgroundColor: colors.paperLine },
+  row: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 },
 });

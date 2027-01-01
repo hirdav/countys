@@ -3,17 +3,18 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { dayAndMonth, weekdayName } from '@/domain/dates';
 import type { DayTotal } from '@/domain/stats';
-import { colors, LINE } from '@/theme';
+import { colors } from '@/theme';
 
 import { Txt } from './Txt';
 
-const PLOT = 104;
-const BAR = 22;
+const PLOT = 112;
+const BAR = 24;
 
 /**
- * Pages per day for the last week. One measure, so one colour; the value is
- * written only on the bar that is picked out (today until another is tapped),
- * and the sentence underneath says the same thing in words.
+ * Pages per day for the last week. One measure, so one colour: the bar that is
+ * picked out (today until another is tapped) is lit, the rest are the same
+ * orange turned down. Its value is written above it, and the sentence
+ * underneath says the same thing in words.
  */
 export function WeekBars({ days }: { days: DayTotal[] }) {
   const [picked, setPicked] = useState(days.length - 1);
@@ -25,7 +26,7 @@ export function WeekBars({ days }: { days: DayTotal[] }) {
     <View>
       <View style={styles.plot}>
         {days.map((d, i) => {
-          const height = d.pages === 0 ? 0 : Math.max(6, Math.round((d.pages / peak) * PLOT));
+          const height = d.pages === 0 ? 0 : Math.max(8, Math.round((d.pages / peak) * PLOT));
           const isPicked = i === selected;
           return (
             <Pressable
@@ -35,13 +36,13 @@ export function WeekBars({ days }: { days: DayTotal[] }) {
               accessibilityState={{ selected: isPicked }}
               accessibilityLabel={`${weekdayName(d.day)} ${dayAndMonth(d.day)}, ${d.pages} pages`}
               style={styles.column}>
-              <Txt variant="type" style={[styles.value, !isPicked && styles.hidden]}>
+              <Txt variant="label" style={[styles.value, !isPicked && styles.hidden]}>
                 {d.pages}
               </Txt>
               {height > 0 ? (
                 <View style={[styles.bar, { height }, !isPicked && styles.barRest]} />
               ) : (
-                <View style={styles.nothing} />
+                <View style={[styles.nothing, isPicked && styles.nothingPicked]} />
               )}
             </Pressable>
           );
@@ -51,13 +52,13 @@ export function WeekBars({ days }: { days: DayTotal[] }) {
       <View style={styles.axis}>
         {days.map((d, i) => (
           <View key={d.day} style={styles.column}>
-            <Txt variant="label" color={i === selected ? colors.ink : colors.inkFaint}>
+            <Txt variant="label" color={i === selected ? colors.text : colors.textFaint}>
               {weekdayName(d.day).slice(0, 2)}
             </Txt>
           </View>
         ))}
       </View>
-      <Txt variant="hand" color={colors.inkSoft} style={styles.caption}>
+      <Txt variant="small" color={colors.textDim} style={styles.caption}>
         {weekdayName(day.day)}, {dayAndMonth(day.day)}:{' '}
         {day.pages === 0 ? 'a day off.' : `${day.pages} ${day.pages === 1 ? 'page' : 'pages'}.`}
       </Txt>
@@ -66,23 +67,20 @@ export function WeekBars({ days }: { days: DayTotal[] }) {
 }
 
 const styles = StyleSheet.create({
-  plot: { flexDirection: 'row', alignItems: 'flex-end', height: PLOT + 22 },
+  plot: { flexDirection: 'row', alignItems: 'flex-end', height: PLOT + 24 },
   column: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
-  value: { fontSize: 13, lineHeight: 17, marginBottom: 3 },
+  value: { marginBottom: 5 },
   hidden: { opacity: 0 },
   bar: {
     width: BAR,
-    backgroundColor: colors.green,
-    borderWidth: LINE,
-    borderBottomWidth: 0,
-    borderColor: colors.ink,
-    borderTopLeftRadius: 4,
-    borderTopRightRadius: 4,
+    backgroundColor: colors.orange,
+    borderTopLeftRadius: 6,
+    borderTopRightRadius: 6,
   },
-  // same hue, stepped back, so the picked day reads first without a second colour
-  barRest: { opacity: 0.5 },
-  nothing: { width: BAR, height: 0 },
-  baseline: { height: LINE, backgroundColor: colors.ink },
-  axis: { flexDirection: 'row', marginTop: 6 },
-  caption: { marginTop: 10 },
+  barRest: { backgroundColor: 'rgba(244,96,28,0.36)' },
+  nothing: { width: BAR, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.14)', marginBottom: 2 },
+  nothingPicked: { backgroundColor: colors.orange },
+  baseline: { height: 1, backgroundColor: colors.hairline },
+  axis: { flexDirection: 'row', marginTop: 8 },
+  caption: { marginTop: 12 },
 });

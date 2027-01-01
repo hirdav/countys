@@ -1,13 +1,8 @@
-import { StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput } from 'react-native';
 
-import { colors, fill, fonts, LINE } from '@/theme';
+import { colors, fonts, radius } from '@/theme';
 
-import { Grain } from './Surface';
-
-const LINE_HEIGHT = 32;
-const ROWS = 4;
-
-/** Ruled notebook paper to write a few lines on, with the red margin down the left. */
+/** A few lines to write about the sitting: a thought, a highlight, a line worth keeping. */
 export function NotePad({
   value,
   onChangeText,
@@ -20,61 +15,37 @@ export function NotePad({
   testID?: string;
 }) {
   return (
-    <View style={styles.pad}>
-      <Grain />
-      <View style={styles.rules}>
-        {Array.from({ length: ROWS }, (_, i) => (
-          <View key={i} style={styles.rule} />
-        ))}
-      </View>
-      <View style={styles.margin} />
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={colors.inkFaint}
-        multiline
-        maxLength={600}
-        textAlignVertical="top"
-        accessibilityLabel="Diary note"
-        testID={testID}
-        style={styles.input}
-      />
-    </View>
+    <TextInput
+      value={value}
+      onChangeText={onChangeText}
+      placeholder={placeholder}
+      placeholderTextColor={colors.textFaint}
+      selectionColor={colors.orange}
+      keyboardAppearance="dark"
+      multiline
+      maxLength={600}
+      textAlignVertical="top"
+      accessibilityLabel="Diary note"
+      testID={testID}
+      style={styles.input}
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  pad: {
-    minHeight: LINE_HEIGHT * ROWS + 14,
-    borderWidth: LINE,
-    borderColor: colors.ink,
-    borderRadius: 6,
-    backgroundColor: '#FBF6E9',
-    overflow: 'hidden',
-  },
-  rules: { ...fill, paddingTop: 8, pointerEvents: 'none' },
-  rule: { height: LINE_HEIGHT, borderBottomWidth: 1, borderColor: colors.paperLine },
-  margin: {
-    position: 'absolute',
-    left: 34,
-    top: 0,
-    bottom: 0,
-    width: 1.5,
-    backgroundColor: colors.red,
-    opacity: 0.55,
-  },
   input: {
-    flex: 1,
-    minHeight: LINE_HEIGHT * ROWS,
-    paddingLeft: 46,
-    paddingRight: 12,
-    paddingTop: 10,
-    paddingBottom: 6,
-    fontFamily: fonts.hand,
-    fontSize: 23,
-    lineHeight: LINE_HEIGHT,
-    color: colors.ink,
+    minHeight: 128,
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 16,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.outline,
+    backgroundColor: 'rgba(255,255,255,0.04)',
+    fontFamily: fonts.italic,
+    fontSize: 16.5,
+    lineHeight: 24,
+    color: colors.text,
     outlineWidth: 0,
   },
 });

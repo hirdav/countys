@@ -3,6 +3,7 @@ import {
   groupByDay,
   lastDays,
   longestStreak,
+  nextMilestone,
   paceFor,
   pagesIn,
   progressOf,
@@ -121,5 +122,28 @@ describe('summary', () => {
     expect(s).toEqual(
       expect.objectContaining({ totalPages: 60, pagesToday: 40, pagesThisWeek: 60, streak: 2, finished: 1, inProgress: 1, readingDays: 2 })
     );
+  });
+});
+
+describe('nextMilestone', () => {
+  it('starts at the first milestone with nothing read', () => {
+    expect(nextMilestone(0)).toEqual({ target: 50, from: 0, pagesLeft: 50, fraction: 0 });
+  });
+
+  it('measures progress from the milestone just passed', () => {
+    expect(nextMilestone(175)).toEqual({ target: 250, from: 100, pagesLeft: 75, fraction: 0.5 });
+  });
+
+  it('moves on as soon as a milestone is reached', () => {
+    expect(nextMilestone(500)).toMatchObject({ target: 1000, from: 500, pagesLeft: 500, fraction: 0 });
+  });
+
+  it('keeps going past the end of the list', () => {
+    expect(nextMilestone(100000)).toMatchObject({ target: 200000, from: 100000, fraction: 0 });
+    expect(nextMilestone(250000)).toMatchObject({ target: 300000, from: 200000, fraction: 0.5 });
+  });
+
+  it('treats a negative total as nothing read', () => {
+    expect(nextMilestone(-5).fraction).toBe(0);
   });
 });
