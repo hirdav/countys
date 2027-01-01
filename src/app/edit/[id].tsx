@@ -35,7 +35,7 @@ export default function EditReadingScreen() {
         titleStyle="print"
         left={<RoundButton icon="close" onPress={close} accessibilityLabel="Close without saving" />}
       />
-      <Page bottomSpace={48}>
+      <Page bottomSpace={48} toScreenEdge>
         <ReadingForm
           mode="edit"
           submitLabel="Save changes"

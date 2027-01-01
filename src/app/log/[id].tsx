@@ -86,7 +86,7 @@ export default function LogScreen() {
         titleStyle="print"
         left={<RoundButton icon="close" onPress={close} accessibilityLabel="Close without saving" testID="close-log" />}
       />
-      <Page bottomSpace={40}>
+      <Page bottomSpace={40} toScreenEdge>
         <View style={styles.heading}>
           <View style={styles.headingText}>
             <Txt variant="label" color={colors.inkSoft}>

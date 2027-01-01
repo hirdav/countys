@@ -23,7 +23,13 @@ export function ConfirmSheet({
   onCancel: () => void;
 }) {
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel} statusBarTranslucent>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onCancel}
+      statusBarTranslucent
+      navigationBarTranslucent>
       <View style={styles.center}>
         <Pressable style={styles.backdrop} onPress={onCancel} accessibilityLabel="Cancel" />
         <Sheet grain offset={6} style={styles.slip} contentStyle={styles.body}>

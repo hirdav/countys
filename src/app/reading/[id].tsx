@@ -81,7 +81,7 @@ export default function ReadingScreen() {
           />
         }
       />
-      <Page bottomSpace={48}>
+      <Page bottomSpace={48} toScreenEdge>
         {/* the bookmark: where the reader is, drawn on the page block */}
         <View style={styles.progressWrap}>
           <View style={styles.progressShadow} />
