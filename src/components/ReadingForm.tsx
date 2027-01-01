@@ -1,0 +1,185 @@
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import type { CoverKey, NewReadingInput, ReadingKind, RibbonKey } from '@/domain/types';
+import { colors, coverKeys, covers, ribbonFor, ribbonKeys, ribbons } from '@/theme';
+
+import { BookCard, KIND_LABEL } from './BookCard';
+import { Chip } from './Chip';
+import { Field } from './Field';
+import { InkButton } from './InkButton';
+import { Swatches } from './Swatches';
+import { Txt } from './Txt';
+
+const KINDS: ReadingKind[] = ['book', 'article', 'other'];
+/** On the cover an "other" reading is labelled "Reading"; in the chooser "Other" is clearer. */
+const KIND_CHOICE: Record<ReadingKind, string> = { ...KIND_LABEL, other: 'Other' };
+
+const COVER_OPTIONS = coverKeys.map((key) => ({
+  key,
+  label: covers[key].label,
+  color: covers[key].base,
+  tick: covers[key].text,
+}));
+
+const RIBBON_OPTIONS = ribbonKeys.map((key) => ({
+  key,
+  label: ribbons[key].label,
+  color: ribbons[key].base,
+  tick: key === 'blue' || key === 'green' ? colors.paper : colors.ink,
+}));
+
+const digits = (raw: string) => raw.replace(/[^0-9]/g, '').slice(0, 5);
+const toNumber = (raw: string) => (raw === '' ? null : parseInt(raw, 10));
+
+export interface ReadingFormValues extends NewReadingInput {
+  startPage: number;
+}
+
+export interface ReadingFormProps {
+  initial: ReadingFormValues;
+  /** Editing hides "already on page": the bookmark is moved by writing entries, not here. */
+  mode: 'new' | 'edit';
+  /** Shown on the preview while editing, so it matches the real book. */
+  currentPage?: number;
+  submitLabel: string;
+  onSubmit: (values: ReadingFormValues) => void;
+}
+
+/**
+ * The form for a reading, with the book itself drawn above it: whatever is
+ * written on the lines below is printed on the cover as it is typed.
+ */
+export function ReadingForm({ initial, mode, currentPage, submitLabel, onSubmit }: ReadingFormProps) {
+  const [title, setTitle] = useState(initial.title);
+  const [author, setAuthor] = useState(initial.author ?? '');
+  const [kind, setKind] = useState<ReadingKind>(initial.kind);
+  const [total, setTotal] = useState(initial.totalPages != null ? `${initial.totalPages}` : '');
+  const [start, setStart] = useState(initial.startPage > 0 ? `${initial.startPage}` : '');
+  const [cover, setCover] = useState<CoverKey>(initial.cover);
+  const [ribbon, setRibbon] = useState<RibbonKey>(initial.ribbon);
+  const [ribbonChosen, setRibbonChosen] = useState(mode === 'edit');
+  const [tried, setTried] = useState(false);
+
+  const totalPages = toNumber(total);
+  const startPage = Math.min(toNumber(start) ?? 0, totalPages ?? Number.MAX_SAFE_INTEGER);
+  const titleMissing = title.trim() === '';
+
+  const pickCover = (key: CoverKey) => {
+    setCover(key);
+    // keep a contrasting ribbon until the reader picks one themselves
+    if (!ribbonChosen) setRibbon(ribbonFor[key]);
+  };
+
+  const submit = () => {
+    setTried(true);
+    if (titleMissing) return;
+    onSubmit({ title, author, kind, totalPages: totalPages === 0 ? null : totalPages, startPage, cover, ribbon });
+  };
+
+  return (
+    <View style={styles.form}>
+      <BookCard
+        reading={{
+          title: title.trim() || 'The title goes here',
+          author: author.trim(),
+          kind,
+          currentPage: mode === 'edit' ? Math.min(currentPage ?? 0, totalPages ?? Infinity) : startPage,
+          totalPages: totalPages === 0 ? null : totalPages,
+          cover,
+          ribbon,
+          finishedAt: null,
+        }}
+      />
+
+      <Field
+        label="Title"
+        value={title}
+        onChangeText={setTitle}
+        placeholder="What are you reading?"
+        autoFocus={mode === 'new'}
+        autoCapitalize="words"
+        returnKeyType="next"
+        maxLength={120}
+        error={tried && titleMissing ? 'It needs a title before it can go on the desk.' : undefined}
+        testID="field-title"
+      />
+
+      <Field
+        label="Author (if it has one)"
+        value={author}
+        onChangeText={setAuthor}
+        placeholder="Who wrote it?"
+        autoCapitalize="words"
+        maxLength={80}
+        testID="field-author"
+      />
+
+      <View>
+        <Txt variant="label" color={colors.inkSoft}>
+          What is it?
+        </Txt>
+        <View style={styles.kinds}>
+          {KINDS.map((option) => (
+            <Chip
+              key={option}
+              label={KIND_CHOICE[option]}
+              selected={kind === option}
+              onPress={() => setKind(option)}
+              testID={`kind-${option}`}
+            />
+          ))}
+        </View>
+      </View>
+
+      <View style={styles.pair}>
+        <Field
+          label="Pages in total"
+          value={total}
+          onChangeText={(raw) => setTotal(digits(raw))}
+          placeholder="—"
+          keyboardType="number-pad"
+          inputMode="numeric"
+          maxLength={5}
+          testID="field-total"
+        />
+        {mode === 'new' && (
+          <Field
+            label="Already on page"
+            value={start}
+            onChangeText={(raw) => setStart(digits(raw))}
+            placeholder="0"
+            keyboardType="number-pad"
+            inputMode="numeric"
+            maxLength={5}
+            testID="field-start"
+          />
+        )}
+      </View>
+      <Txt variant="small" color={colors.inkFaint} style={styles.pagesHint}>
+        Leave the total empty if it has no page numbers. You can still count what you read.
+      </Txt>
+
+      <Swatches label="Cover" options={COVER_OPTIONS} value={cover} onChange={pickCover} />
+      <Swatches
+        label="Ribbon"
+        options={RIBBON_OPTIONS}
+        value={ribbon}
+        onChange={(key) => {
+          setRibbon(key);
+          setRibbonChosen(true);
+        }}
+      />
+
+      <InkButton label={submitLabel} icon="check" size="lg" onPress={submit} style={styles.submit} testID="submit-reading" />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  form: { gap: 20 },
+  kinds: { flexDirection: 'row', gap: 8, marginTop: 8 },
+  pair: { flexDirection: 'row', gap: 18 },
+  pagesHint: { marginTop: -12 },
+  submit: { marginTop: 6 },
+});
