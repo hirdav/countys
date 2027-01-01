@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet } from 'react-native';
 
+import { isHovered } from '@/lib/pressable';
 import { colors, radius } from '@/theme';
 
 import { Txt } from './Txt';
@@ -24,13 +25,15 @@ export function Chip({
       disabled={disabled}
       hitSlop={4}
       accessibilityRole="button"
-      accessibilityState={{ selected, disabled }}
+      aria-selected={selected}
+      aria-disabled={disabled}
       accessibilityLabel={label}
       testID={testID}
-      style={({ pressed }) => [
+      style={(state) => [
         styles.chip,
+        !selected && isHovered(state) && styles.hovered,
         selected && styles.selected,
-        pressed && styles.pressed,
+        state.pressed && styles.pressed,
         disabled && styles.disabled,
       ]}>
       <Txt variant="bodyStrong" style={styles.text}>
@@ -48,6 +51,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.surfaceHigh,
   },
+  hovered: { backgroundColor: '#333333' },
   selected: { backgroundColor: colors.orange },
   pressed: { opacity: 0.75 },
   disabled: { opacity: 0.35 },

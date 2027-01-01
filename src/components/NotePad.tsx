@@ -7,11 +7,14 @@ export function NotePad({
   value,
   onChangeText,
   placeholder,
+  minHeight = 128,
   testID,
 }: {
   value: string;
   onChangeText: (text: string) => void;
   placeholder: string;
+  /** Room to write in before the pad starts to grow. */
+  minHeight?: number;
   testID?: string;
 }) {
   return (
@@ -27,14 +30,13 @@ export function NotePad({
       textAlignVertical="top"
       accessibilityLabel="Diary note"
       testID={testID}
-      style={styles.input}
+      style={[styles.input, { minHeight }]}
     />
   );
 }
 
 const styles = StyleSheet.create({
   input: {
-    minHeight: 128,
     paddingHorizontal: 20,
     paddingTop: 16,
     paddingBottom: 16,

@@ -7,8 +7,6 @@ import { colors } from '@/theme';
 
 import { Txt } from './Txt';
 
-const PLOT = 112;
-const BAR = 24;
 
 /**
  * Pages per day for the last week. One measure, so one colour: the bar that is
@@ -16,7 +14,7 @@ const BAR = 24;
  * orange turned down. Its value is written above it, and the sentence
  * underneath says the same thing in words.
  */
-export function WeekBars({ days }: { days: DayTotal[] }) {
+export function WeekBars({ days, height: plot = 112 }: { days: DayTotal[]; /** Height of the tallest bar. */ height?: number }) {
   const [picked, setPicked] = useState(days.length - 1);
   const selected = Math.min(picked, days.length - 1);
   const peak = Math.max(1, ...days.map((d) => d.pages));
@@ -24,16 +22,16 @@ export function WeekBars({ days }: { days: DayTotal[] }) {
 
   return (
     <View>
-      <View style={styles.plot}>
+      <View style={[styles.plot, { height: plot + 24 }]}>
         {days.map((d, i) => {
-          const height = d.pages === 0 ? 0 : Math.max(8, Math.round((d.pages / peak) * PLOT));
+          const height = d.pages === 0 ? 0 : Math.max(8, Math.round((d.pages / peak) * plot));
           const isPicked = i === selected;
           return (
             <Pressable
               key={d.day}
               onPress={() => setPicked(i)}
               accessibilityRole="button"
-              accessibilityState={{ selected: isPicked }}
+              aria-selected={isPicked}
               accessibilityLabel={`${weekdayName(d.day)} ${dayAndMonth(d.day)}, ${d.pages} pages`}
               style={styles.column}>
               <Txt variant="label" style={[styles.value, !isPicked && styles.hidden]}>
@@ -67,18 +65,21 @@ export function WeekBars({ days }: { days: DayTotal[] }) {
 }
 
 const styles = StyleSheet.create({
-  plot: { flexDirection: 'row', alignItems: 'flex-end', height: PLOT + 24 },
+  plot: { flexDirection: 'row', alignItems: 'flex-end' },
   column: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
   value: { marginBottom: 5 },
   hidden: { opacity: 0 },
+  // as wide as a phone's bars at least, a little wider where the chart has room
   bar: {
-    width: BAR,
+    width: '44%',
+    minWidth: 24,
+    maxWidth: 40,
     backgroundColor: colors.orange,
     borderTopLeftRadius: 6,
     borderTopRightRadius: 6,
   },
   barRest: { backgroundColor: 'rgba(244,96,28,0.36)' },
-  nothing: { width: BAR, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.14)', marginBottom: 2 },
+  nothing: { width: '44%', minWidth: 24, maxWidth: 40, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.14)', marginBottom: 2 },
   nothingPicked: { backgroundColor: colors.orange },
   baseline: { height: 1, backgroundColor: colors.hairline },
   axis: { flexDirection: 'row', marginTop: 8 },

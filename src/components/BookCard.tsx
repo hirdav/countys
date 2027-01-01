@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { progressOf } from '@/domain/stats';
 import type { Reading, ReadingKind } from '@/domain/types';
+import { isHovered } from '@/lib/pressable';
 import { colors } from '@/theme';
 
 import { BookThumb } from './BookThumb';
@@ -52,13 +53,18 @@ export function BookCard({ reading, onPress, onLog, featured = false }: BookCard
   const dim = featured ? colors.onWhiteDim : colors.textDim;
 
   return (
-    <View>
+    // everything grows, so that in a grid the cards of a row end level with each other
+    <View style={styles.grow}>
       <Pressable
         onPress={onPress}
         disabled={!onPress}
         accessibilityRole={onPress ? 'button' : undefined}
         accessibilityLabel={`${reading.title}, ${progressLine(reading)}`}
-        style={({ pressed }) => pressed && styles.pressed}>
+        style={(state) => [
+          styles.grow,
+          onPress != null && isHovered(state) && styles.hovered,
+          state.pressed && styles.pressed,
+        ]}>
         <Card tone={featured ? 'white' : 'dark'} style={styles.card}>
           <View style={styles.top}>
             <BookThumb cover={reading.cover} ribbon={reading.ribbon} />
@@ -106,7 +112,9 @@ export function BookCard({ reading, onPress, onLog, featured = false }: BookCard
 }
 
 const styles = StyleSheet.create({
-  card: { padding: 16, gap: 14 },
+  grow: { flexGrow: 1 },
+  card: { flexGrow: 1, justifyContent: 'space-between', padding: 16, gap: 14 },
+  hovered: { transform: [{ translateY: -2 }] },
   pressed: { opacity: 0.86 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   titles: { flex: 1, gap: 1 },

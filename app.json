@@ -27,7 +27,13 @@
     },
     "web": {
       "output": "single",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/favicon.png",
+      "name": "Countys",
+      "shortName": "Countys",
+      "lang": "en",
+      "description": "A personal reading diary: count your pages, keep your notes, and let a small beaver cheer you on.",
+      "themeColor": "#0C0C0C",
+      "backgroundColor": "#0C0C0C"
     },
     "plugins": [
       "expo-router",

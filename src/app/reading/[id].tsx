@@ -9,6 +9,7 @@ import { IconButton, PillButton } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { ConfirmSheet } from '@/components/ConfirmSheet';
 import { EntryCard } from '@/components/EntryCard';
+import { Columns } from '@/components/Grid';
 import { Mascot } from '@/components/Mascot';
 import { MissingReading } from '@/components/MissingReading';
 import { Page } from '@/components/Page';
@@ -22,6 +23,7 @@ import { Txt } from '@/components/Txt';
 import { dayKey, dayOfMonth, MONTHS, monthOf, stampDate } from '@/domain/dates';
 import { paceFor, progressOf, sessionsFor, totalPagesRead, type Pace } from '@/domain/stats';
 import type { Reading } from '@/domain/types';
+import { useLayout } from '@/lib/useLayout';
 import { useLibrary, useReading } from '@/store/library';
 import { colors, fonts } from '@/theme';
 
@@ -39,6 +41,7 @@ function paceNote(reading: Reading, pace: Pace | null): string {
 export default function ReadingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const { wide } = useLayout();
   const reading = useReading(id);
   const allSessions = useLibrary((state) => state.sessions);
   const removeSession = useLibrary((state) => state.removeSession);
@@ -54,6 +57,103 @@ export default function ReadingScreen() {
   const pace = paceFor(reading, sessions);
   const sittings = new Set(sessions.map((s) => s.day)).size;
   const started = dayKey(new Date(reading.createdAt));
+
+  const bookmark = (
+    <>
+      {/* the bookmark: where the reader is */}
+      <Card tone="white" round={30} style={styles.bookmark}>
+        <View style={styles.bookmarkTop}>
+          <BookThumb cover={reading.cover} ribbon={reading.ribbon} height={92} />
+          <View style={styles.figures}>
+            <Txt variant="label" color={colors.onWhiteDim}>
+              Bookmark at
+            </Txt>
+            <View style={styles.pageRow}>
+              <Txt style={styles.page}>p. {reading.currentPage}</Txt>
+              {reading.totalPages != null && (
+                <Txt variant="bodyStrong" color={colors.onWhiteDim}>
+                  of {reading.totalPages}
+                </Txt>
+              )}
+            </View>
+            {finished ? (
+              <Pill
+                label={`Finished · ${stampDate(dayKey(new Date(reading.finishedAt!)))}`}
+                tone="orange"
+              />
+            ) : (
+              progress.percent != null && (
+                <View style={styles.percentRow}>
+                  <Pill label={`${progress.percent}%`} tone="orange" />
+                  <Txt variant="label" color={colors.onWhiteDim}>
+                    {progress.pagesLeft} to go
+                  </Txt>
+                </View>
+              )
+            )}
+          </View>
+        </View>
+        {progress.fraction != null && <ProgressTrack fraction={progress.fraction} height={12} onWhite />}
+      </Card>
+
+      <View style={styles.pace}>
+        <Mascot pose={finished ? 'cheer' : sessions.length === 0 ? 'hello' : 'reading'} height={78} />
+        <SpeechBubble tilt={-3} style={styles.paceBubble}>
+          {paceNote(reading, pace)}
+        </SpeechBubble>
+      </View>
+
+      <PillButton
+        label={finished ? 'Add a note' : "Write today's entry"}
+        icon="pencil"
+        size="lg"
+        onPress={() => router.push(`/log/${reading.id}`)}
+        testID="write-entry"
+      />
+      {reading.totalPages == null && (
+        <PillButton
+          label={finished ? 'Pick it back up' : 'Mark as finished'}
+          icon={finished ? undefined : 'check'}
+          tone="ghost"
+          onPress={() => setFinished(reading.id, !finished)}
+          style={styles.finish}
+        />
+      )}
+    </>
+  );
+
+  const history = (
+    <>
+      <StatTiles
+        style={styles.tiles}
+        columns={[
+          { label: 'In the diary', value: `${totalPagesRead(sessions)}`, unit: 'pp' },
+          { label: 'Sittings', value: `${sittings}` },
+          { label: 'Started', value: shortDate(started) },
+        ]}
+      />
+
+      <SectionLabel trailing={sessions.length > 0 ? `${sessions.length}` : undefined} style={styles.section}>
+        Its pages in the diary
+      </SectionLabel>
+      {sessions.length === 0 ? (
+        <Txt variant="body" color={colors.textDim}>
+          Nothing written yet. When you stop reading, come and write the page number down.
+        </Txt>
+      ) : (
+        <View style={styles.entries}>
+          {sessions.map((session) => (
+            <EntryCard
+              key={session.id}
+              session={session}
+              date={shortDate(session.day)}
+              onRemove={() => setRemoving(session.id)}
+            />
+          ))}
+        </View>
+      )}
+    </>
+  );
 
   return (
     <Screen>
@@ -80,93 +180,14 @@ export default function ReadingScreen() {
         }
       />
       <Page bottomSpace={48} toScreenEdge>
-        {/* the bookmark: where the reader is */}
-        <Card tone="white" round={30} style={styles.bookmark}>
-          <View style={styles.bookmarkTop}>
-            <BookThumb cover={reading.cover} ribbon={reading.ribbon} height={92} />
-            <View style={styles.figures}>
-              <Txt variant="label" color={colors.onWhiteDim}>
-                Bookmark at
-              </Txt>
-              <View style={styles.pageRow}>
-                <Txt style={styles.page}>p. {reading.currentPage}</Txt>
-                {reading.totalPages != null && (
-                  <Txt variant="bodyStrong" color={colors.onWhiteDim}>
-                    of {reading.totalPages}
-                  </Txt>
-                )}
-              </View>
-              {finished ? (
-                <Pill
-                  label={`Finished · ${stampDate(dayKey(new Date(reading.finishedAt!)))}`}
-                  tone="orange"
-                />
-              ) : (
-                progress.percent != null && (
-                  <View style={styles.percentRow}>
-                    <Pill label={`${progress.percent}%`} tone="orange" />
-                    <Txt variant="label" color={colors.onWhiteDim}>
-                      {progress.pagesLeft} to go
-                    </Txt>
-                  </View>
-                )
-              )}
-            </View>
-          </View>
-          {progress.fraction != null && <ProgressTrack fraction={progress.fraction} height={12} onWhite />}
-        </Card>
-
-        <View style={styles.pace}>
-          <Mascot pose={finished ? 'cheer' : sessions.length === 0 ? 'hello' : 'reading'} height={78} />
-          <SpeechBubble tilt={-3} style={styles.paceBubble}>
-            {paceNote(reading, pace)}
-          </SpeechBubble>
-        </View>
-
-        <PillButton
-          label={finished ? 'Add a note' : "Write today's entry"}
-          icon="pencil"
-          size="lg"
-          onPress={() => router.push(`/log/${reading.id}`)}
-          testID="write-entry"
-        />
-        {reading.totalPages == null && (
-          <PillButton
-            label={finished ? 'Pick it back up' : 'Mark as finished'}
-            icon={finished ? undefined : 'check'}
-            tone="ghost"
-            onPress={() => setFinished(reading.id, !finished)}
-            style={styles.finish}
-          />
-        )}
-
-        <StatTiles
-          style={styles.tiles}
-          columns={[
-            { label: 'In the diary', value: `${totalPagesRead(sessions)}`, unit: 'pp' },
-            { label: 'Sittings', value: `${sittings}` },
-            { label: 'Started', value: shortDate(started) },
-          ]}
-        />
-
-        <SectionLabel trailing={sessions.length > 0 ? `${sessions.length}` : undefined} style={styles.section}>
-          Its pages in the diary
-        </SectionLabel>
-        {sessions.length === 0 ? (
-          <Txt variant="body" color={colors.textDim}>
-            Nothing written yet. When you stop reading, come and write the page number down.
-          </Txt>
+        {wide ? (
+          // where the bookmark is on the left, everything written about it on the right
+          <Columns asideFirst asideWidth={400} main={<View style={styles.mainColumn}>{history}</View>} aside={bookmark} />
         ) : (
-          <View style={styles.entries}>
-            {sessions.map((session) => (
-              <EntryCard
-                key={session.id}
-                session={session}
-                date={shortDate(session.day)}
-                onRemove={() => setRemoving(session.id)}
-              />
-            ))}
-          </View>
+          <>
+            {bookmark}
+            {history}
+          </>
         )}
       </Page>
 
@@ -203,6 +224,8 @@ const styles = StyleSheet.create({
   paceBubble: { flexShrink: 1, alignSelf: 'center', maxWidth: 260 },
   finish: { marginTop: 10 },
   tiles: { marginTop: 18 },
+  // the tiles start level with the bookmark card beside them
+  mainColumn: { marginTop: -18 },
   section: { marginTop: 28, marginBottom: 12 },
   entries: { gap: 10 },
 });

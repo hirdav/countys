@@ -8,18 +8,24 @@ import { PillButton } from './Button';
 import { Mascot } from './Mascot';
 import { Txt } from './Txt';
 
-/** Shown when a link points at a reading that is no longer in the diary. */
-export function MissingReading() {
+/** Shown when a link points at a reading that is no longer in the diary, or at nothing at all. */
+export function MissingReading({
+  title = 'Nothing here any more.',
+  text = 'That reading is not in the diary.',
+}: {
+  title?: string;
+  text?: string;
+}) {
   const router = useRouter();
   return (
     <Screen style={styles.page}>
       <Glow size={460} strength={0.35} style={styles.glow} />
       <Mascot pose="sleep" height={120} />
       <Txt variant="title" style={styles.title}>
-        Nothing here any more.
+        {title}
       </Txt>
       <Txt variant="body" color={colors.textDim} style={styles.text}>
-        That reading is not in the diary.
+        {text}
       </Txt>
       <PillButton label="Back to the shelf" onPress={() => router.replace('/')} />
     </Screen>

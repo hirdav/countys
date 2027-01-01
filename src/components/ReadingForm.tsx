@@ -2,12 +2,17 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { CoverKey, NewReadingInput, ReadingKind, RibbonKey } from '@/domain/types';
+import { useLayout } from '@/lib/useLayout';
 import { colors, coverKeys, covers, ribbonFor, ribbonKeys, ribbons } from '@/theme';
 
 import { BookCard, KIND_LABEL } from './BookCard';
 import { PillButton } from './Button';
 import { Chip } from './Chip';
 import { Field } from './Field';
+import { Columns } from './Grid';
+import { Mascot } from './Mascot';
+import { SectionLabel } from './SectionLabel';
+import { SpeechBubble } from './SpeechBubble';
 import { Swatches } from './Swatches';
 import { Txt } from './Txt';
 
@@ -45,8 +50,9 @@ export interface ReadingFormProps {
 }
 
 /**
- * The form for a reading, with its card drawn above it: whatever is typed
- * below shows up on the card straight away, as it will look on the shelf.
+ * The form for a reading, with its card drawn above it (beside it, on a wide
+ * window): whatever is typed shows up on the card straight away, as it will
+ * look on the shelf.
  */
 export function ReadingForm({ initial, mode, currentPage, submitLabel, onSubmit }: ReadingFormProps) {
   const [title, setTitle] = useState(initial.title);
@@ -58,6 +64,7 @@ export function ReadingForm({ initial, mode, currentPage, submitLabel, onSubmit 
   const [ribbon, setRibbon] = useState<RibbonKey>(initial.ribbon);
   const [ribbonChosen, setRibbonChosen] = useState(mode === 'edit');
   const [tried, setTried] = useState(false);
+  const { wide } = useLayout();
 
   const totalPages = toNumber(total);
   const startPage = Math.min(toNumber(start) ?? 0, totalPages ?? Number.MAX_SAFE_INTEGER);
@@ -75,21 +82,23 @@ export function ReadingForm({ initial, mode, currentPage, submitLabel, onSubmit 
     onSubmit({ title, author, kind, totalPages: totalPages === 0 ? null : totalPages, startPage, cover, ribbon });
   };
 
-  return (
-    <View style={styles.form}>
-      <BookCard
-        reading={{
-          title: title.trim() || 'The title goes here',
-          author: author.trim(),
-          kind,
-          currentPage: mode === 'edit' ? Math.min(currentPage ?? 0, totalPages ?? Infinity) : startPage,
-          totalPages: totalPages === 0 ? null : totalPages,
-          cover,
-          ribbon,
-          finishedAt: null,
-        }}
-      />
+  const preview = (
+    <BookCard
+      reading={{
+        title: title.trim() || 'The title goes here',
+        author: author.trim(),
+        kind,
+        currentPage: mode === 'edit' ? Math.min(currentPage ?? 0, totalPages ?? Infinity) : startPage,
+        totalPages: totalPages === 0 ? null : totalPages,
+        cover,
+        ribbon,
+        finishedAt: null,
+      }}
+    />
+  );
 
+  const fields = (
+    <>
       <Field
         label="Title"
         value={title}
@@ -174,6 +183,37 @@ export function ReadingForm({ initial, mode, currentPage, submitLabel, onSubmit 
       />
 
       <PillButton label={submitLabel} icon="check" size="lg" onPress={submit} style={styles.submit} testID="submit-reading" />
+    </>
+  );
+
+  if (wide) {
+    return (
+      <Columns
+        asideWidth={400}
+        gap={36}
+        main={<View style={styles.form}>{fields}</View>}
+        aside={
+          <View>
+            <SectionLabel style={styles.previewLabel}>On the shelf it will look like this</SectionLabel>
+            {preview}
+            <View style={styles.tip}>
+              <Mascot pose="reading" height={84} />
+              <SpeechBubble tilt={-3} style={styles.tipBubble}>
+                {mode === 'new'
+                  ? 'Pick a colour you will spot from across the room.'
+                  : 'The bookmark moves when you write an entry.'}
+              </SpeechBubble>
+            </View>
+          </View>
+        }
+      />
+    );
+  }
+
+  return (
+    <View style={styles.form}>
+      {preview}
+      {fields}
     </View>
   );
 }
@@ -186,4 +226,7 @@ const styles = StyleSheet.create({
   half: { flex: 1 },
   pagesHint: { marginTop: -10, marginLeft: 6 },
   submit: { marginTop: 6 },
+  previewLabel: { marginTop: 6, marginBottom: 12 },
+  tip: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 18 },
+  tipBubble: { flexShrink: 1, alignSelf: 'center' },
 });

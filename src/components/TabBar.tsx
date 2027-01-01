@@ -42,7 +42,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
               key={route.key}
               onPress={onPress}
               accessibilityRole="tab"
-              accessibilityState={{ selected: focused }}
+              aria-selected={focused}
               accessibilityLabel={tab.label}
               style={styles.slot}>
               {focused && <LinearGradient colors={gradients.orange} style={fill} />}

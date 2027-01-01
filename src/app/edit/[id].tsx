@@ -10,31 +10,40 @@ import { Page } from '@/components/Page';
 import { ReadingForm } from '@/components/ReadingForm';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { SectionLabel } from '@/components/SectionLabel';
+import { useEscapeKey } from '@/lib/pressable';
+import { useLayout } from '@/lib/useLayout';
 import { useLibrary, useReading } from '@/store/library';
 import { colors } from '@/theme';
 
 export default function EditReadingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const { roomy, wide } = useLayout();
+  const size = wide ? 'split' : 'form';
   const reading = useReading(id);
   const updateReading = useLibrary((state) => state.updateReading);
   const removeReading = useLibrary((state) => state.removeReading);
   const [confirming, setConfirming] = useState(false);
 
-  if (!reading) return <MissingReading />;
-
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  // while the "are you sure?" slip is up, Escape belongs to it
+  useEscapeKey(() => {
+    if (!confirming) close();
+  });
+
+  if (!reading) return <MissingReading />;
 
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.screen}>
       <Screen>
         <Glow size={520} strength={0.3} style={styles.glow} />
         <ScreenHeader
+          size={size}
           eyebrow="Edit"
           title={reading.title}
           left={<IconButton icon="close" onPress={close} accessibilityLabel="Close without saving" />}
         />
-        <Page bottomSpace={48} toScreenEdge>
+        <Page size={size} bottomSpace={48} toScreenEdge>
           <ReadingForm
             mode="edit"
             submitLabel="Save changes"
@@ -60,6 +69,7 @@ export default function EditReadingScreen() {
             icon="trash"
             tone="danger"
             onPress={() => setConfirming(true)}
+            style={roomy && styles.removeRoomy}
             testID="remove-reading"
           />
         </Page>
@@ -86,4 +96,5 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   glow: { top: -300, right: -220 },
   section: { marginTop: 32, marginBottom: 12 },
+  removeRoomy: { alignSelf: 'flex-start' },
 });

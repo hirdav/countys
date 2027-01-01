@@ -1,6 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
+import { isHovered } from '@/lib/pressable';
 import { colors, fill, gradients, radius } from '@/theme';
 
 import { Glow } from './Backdrop';
@@ -56,13 +57,14 @@ export function PillButton({
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled }}
       testID={testID}
-      style={({ pressed }) => [
+      style={(state) => [
         styles.pill,
         { height, paddingHorizontal: size === 'sm' ? 16 : 24 },
         tone === 'white' && styles.white,
         tone === 'ghost' && styles.ghost,
         tone === 'danger' && styles.danger,
-        pressed && styles.pressed,
+        isHovered(state) && (tone === 'ghost' || tone === 'danger' ? styles.hoverOutlined : styles.hoverFilled),
+        state.pressed && styles.pressed,
         disabled && styles.disabled,
         style,
       ]}>
@@ -123,13 +125,14 @@ export function IconButton({
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled }}
       testID={testID}
-      style={({ pressed }) => [
+      style={(state) => [
         styles.round,
         { width: size, height: size, borderRadius: size / 2 },
         tone === 'ghost' && styles.roundGhost,
         tone === 'white' && styles.white,
         tone === 'onWhite' && styles.roundOnWhite,
-        pressed && styles.pressed,
+        isHovered(state) && (tone === 'ghost' ? styles.hoverOutlined : styles.hoverFilled),
+        state.pressed && styles.pressed,
         disabled && styles.disabled,
         style,
       ]}>
@@ -152,6 +155,8 @@ const styles = StyleSheet.create({
   white: { backgroundColor: colors.white },
   ghost: { borderWidth: 1, borderColor: colors.outline, backgroundColor: 'rgba(255,255,255,0.04)' },
   danger: { borderWidth: 1, borderColor: 'rgba(255,107,94,0.5)' },
+  hoverFilled: { opacity: 0.9 },
+  hoverOutlined: { backgroundColor: 'rgba(255,255,255,0.12)' },
   pressed: { opacity: 0.82, transform: [{ scale: 0.985 }] },
   disabled: { opacity: 0.38 },
   large: { fontSize: 17, lineHeight: 22 },

@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { pagesIn } from '@/domain/stats';
 import type { Session } from '@/domain/types';
+import { isHovered } from '@/lib/pressable';
 import { colors } from '@/theme';
 
 import { IconButton } from './Button';
@@ -43,7 +44,7 @@ export function EntryCard({ session, date, title, swatch, onPress, onRemove }: E
         onPress={onPress}
         disabled={!onPress}
         accessibilityRole={onPress ? 'button' : undefined}
-        style={({ pressed }) => pressed && styles.pressed}>
+        style={(state) => [onPress != null && isHovered(state) && styles.hovered, state.pressed && styles.pressed]}>
         <Card round={22} style={styles.card}>
           {title != null && (
             <View style={styles.titleRow}>
@@ -87,6 +88,7 @@ export function EntryCard({ session, date, title, swatch, onPress, onRemove }: E
 
 const styles = StyleSheet.create({
   card: { paddingHorizontal: 16, paddingVertical: 14, gap: 8 },
+  hovered: { transform: [{ translateY: -2 }] },
   pressed: { opacity: 0.86 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   swatch: { width: 10, height: 10, borderRadius: 5 },

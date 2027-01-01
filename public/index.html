@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>%WEB_TITLE%</title>
+
+    <meta name="color-scheme" content="dark" />
+    <meta name="application-name" content="Countys" />
+    <meta name="apple-mobile-web-app-title" content="Countys" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Countys" />
+    <meta property="og:title" content="Countys, a reading diary" />
+    <meta
+      property="og:description"
+      content="Count your pages, keep your notes, and let a small beaver cheer you on."
+    />
+    <meta property="og:url" content="https://countys.edantraeducation.com/" />
+    <meta property="og:image" content="https://countys.edantraeducation.com/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      /* These styles make the body full-height */
+      html,
+      body {
+        height: 100%;
+      }
+      /* These styles disable body scrolling if you are using <ScrollView> */
+      body {
+        overflow: hidden;
+      }
+      /* These styles make the root element full-height */
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+
+    <style id="shell">
+      /* The page is black before the app paints, so there is never a white flash. */
+      html,
+      body {
+        margin: 0;
+        background: #0c0c0c;
+        color: #fff;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      /* Slim, quiet scrollbars that belong on a dark page. */
+      * {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+      }
+      ::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.16);
+        border: 2px solid #0c0c0c;
+        border-radius: 999px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: rgba(255, 255, 255, 0.3);
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+
+      /* Keyboard users can always see where they are. */
+      :focus-visible {
+        outline: 2px solid #ff8a3d;
+        outline-offset: 2px;
+      }
+      /* a field shows it by lighting its own border, not with a second ring around it */
+      input:focus,
+      textarea:focus {
+        outline: none !important;
+        border-color: #ff8a3d !important;
+      }
+      ::selection {
+        background: rgba(244, 96, 28, 0.55);
+        color: #fff;
+      }
+
+      /* Shown while the app loads; the app removes it once it is on screen. */
+      #boot {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #0c0c0c;
+      }
+      #boot img {
+        width: 84px;
+        height: 84px;
+        border-radius: 24px;
+        animation: boot 1.4s ease-in-out infinite;
+      }
+      @keyframes boot {
+        50% {
+          transform: translateY(-6px);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #boot img {
+          animation: none;
+        }
+      }
+      #root {
+        position: relative;
+      }
+      noscript {
+        position: fixed;
+        inset: auto 0 18% 0;
+        text-align: center;
+        color: #a8a8a8;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div id="boot" aria-hidden="true"><img src="/icons/icon-192.png" alt="" /></div>
+    <noscript>Countys needs JavaScript to open your reading diary.</noscript>
+    <!-- The root element for your Expo app. -->
+    <div id="root"></div>
+  </body>
+</html>

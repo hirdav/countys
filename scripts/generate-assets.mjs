@@ -1,5 +1,6 @@
 // Regenerates the app icon, the Android adaptive-icon layers, the splash art
-// and the favicon from the mascot pictures in assets/mascot.
+// and the favicon from the mascot pictures in assets/mascot, along with the
+// icons and the link-preview picture the web version serves from public/.
 //
 //   node scripts/generate-assets.mjs
 //
@@ -15,7 +16,13 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const images = resolve(root, 'assets/images');
+const site = resolve(root, 'public');
 mkdirSync(images, { recursive: true });
+mkdirSync(resolve(site, 'icons'), { recursive: true });
+
+const headlineFont = `data:font/ttf;base64,${readFileSync(
+  resolve(root, 'node_modules/@expo-google-fonts/inter-tight/600SemiBold/InterTight_600SemiBold.ttf')
+).toString('base64')}`;
 
 const mascot = (name) =>
   `data:image/webp;base64,${readFileSync(resolve(root, 'assets/mascot', `${name}.webp`)).toString('base64')}`;
@@ -25,7 +32,7 @@ const page = await browser.newPage();
 await page.setContent('<html><body></body></html>');
 
 const art = await page.evaluate(
-  async ({ peek, hello }) => {
+  async ({ peek, hello, headlineFont }) => {
     const load = (src) =>
       new Promise((done, fail) => {
         const image = new Image();
@@ -34,6 +41,8 @@ const art = await page.evaluate(
         image.src = src;
       });
     const [peekImage, helloImage] = await Promise.all([load(peek), load(hello)]);
+    const face = new FontFace('Headline', `url(${headlineFont})`);
+    document.fonts.add(await face.load());
 
     const canvas = (size) => {
       const c = document.createElement('canvas');
@@ -105,22 +114,88 @@ const art = await page.evaluate(
     const favicon = canvas(96);
     favicon.getContext('2d').drawImage(icon, 0, 0, 96, 96);
 
+    const scaled = (source, size) => {
+      const c = canvas(size);
+      const g = c.getContext('2d');
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(source, 0, 0, size, size);
+      return c;
+    };
+
+    // A home-screen icon that may be cropped to any shape: the orange runs to
+    // the edges and the face keeps to the middle, as on Android.
+    const maskable = canvas(SIZE);
+    maskable.getContext('2d').drawImage(background, 0, 0);
+    maskable.getContext('2d').drawImage(foreground, 0, 0);
+
+    // The picture shown when a link to the site is shared: 1200 x 630.
+    const share = document.createElement('canvas');
+    share.width = 1200;
+    share.height = 630;
+    {
+      const g = share.getContext('2d');
+      g.fillStyle = '#0C0C0C';
+      g.fillRect(0, 0, 1200, 630);
+      const glow = g.createRadialGradient(900, 420, 0, 900, 420, 520);
+      glow.addColorStop(0, 'rgba(244,96,28,0.62)');
+      glow.addColorStop(1, 'rgba(244,96,28,0)');
+      g.fillStyle = glow;
+      g.fillRect(0, 0, 1200, 630);
+
+      const height = 520;
+      const width = (height * helloImage.width) / helloImage.height;
+      g.drawImage(helloImage, 900 - width / 2, 630 - height - 30, width, height);
+
+      g.save();
+      g.beginPath();
+      g.roundRect(84, 84, 76, 76, 24);
+      g.clip();
+      g.drawImage(icon, 84, 84, 76, 76);
+      g.restore();
+
+      g.textBaseline = 'alphabetic';
+      g.font = '600 44px Headline';
+      g.fillStyle = '#FFFFFF';
+      g.fillText('Countys', 182, 138);
+
+      g.font = '600 92px Headline';
+      g.letterSpacing = '-3px';
+      g.fillText('Count your pages.', 80, 350);
+      g.fillStyle = '#727272';
+      g.fillText('Keep your place.', 80, 452);
+    }
+
     const png = (c) => c.toDataURL('image/png').split(',')[1];
     return {
-      'icon.png': png(icon),
-      'android-icon-background.png': png(background),
-      'android-icon-foreground.png': png(foreground),
-      'android-icon-monochrome.png': png(monochrome),
-      'splash-icon.png': png(splash),
-      'favicon.png': png(favicon),
+      app: {
+        'icon.png': png(icon),
+        'android-icon-background.png': png(background),
+        'android-icon-foreground.png': png(foreground),
+        'android-icon-monochrome.png': png(monochrome),
+        'splash-icon.png': png(splash),
+        'favicon.png': png(favicon),
+      },
+      web: {
+        'icons/icon-192.png': png(scaled(icon, 192)),
+        'icons/icon-512.png': png(scaled(icon, 512)),
+        'icons/maskable-512.png': png(scaled(maskable, 512)),
+        'icons/apple-touch-icon.png': png(scaled(icon, 180)),
+        // a photograph-like picture, so JPEG keeps it a tenth of the size
+        'og.jpg': share.toDataURL('image/jpeg', 0.88).split(',')[1],
+      },
     };
   },
-  { peek: mascot('peek'), hello: mascot('hello') }
+  { peek: mascot('peek'), hello: mascot('hello'), headlineFont }
 );
 
-for (const [name, base64] of Object.entries(art)) {
-  writeFileSync(resolve(images, name), Buffer.from(base64, 'base64'));
-  console.log('wrote', name);
+for (const [folder, files] of [
+  [images, art.app],
+  [site, art.web],
+]) {
+  for (const [name, base64] of Object.entries(files)) {
+    writeFileSync(resolve(folder, name), Buffer.from(base64, 'base64'));
+    console.log('wrote', name);
+  }
 }
 
 await browser.close();

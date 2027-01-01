@@ -36,7 +36,7 @@ export function Swatches<K extends string>({
               onPress={() => onChange(option.key)}
               hitSlop={3}
               accessibilityRole="radio"
-              accessibilityState={{ selected }}
+              aria-checked={selected}
               accessibilityLabel={`${label}: ${option.label}`}
               style={[styles.ring, selected && styles.ringSelected]}>
               <View style={[styles.dot, { backgroundColor: option.color }]} />
